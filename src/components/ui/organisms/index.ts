@@ -6,6 +6,7 @@ export * from './DeletionRequestForm';
 export * from './FeatureGrid';
 export * from './FluidGradient';
 export * from './Footer';
+export * from './IntroCurtain';
 export * from './Navbar';
 export * from './PageHero';
 export * from './PolicyDocument';

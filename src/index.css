@@ -149,6 +149,39 @@ body {
     }
 }
 
+/*
+  Home's opening curtain (IntroCurtain), before its script takes over: the loading line
+  starts to draw, and if the script never runs the curtain fades away by itself. People who
+  ask for less motion never see it.
+*/
+[data-intro] {
+    animation: intro-fallback 0.6s ease 8s both;
+}
+
+[data-intro-bar] {
+    transform: scaleX(0);
+    animation: intro-load 3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes intro-load {
+    to {
+        transform: scaleX(0.6);
+    }
+}
+
+@keyframes intro-fallback {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-intro] {
+        display: none;
+    }
+}
+
 /* People who ask for less motion get none: no transitions, no looping animations. */
 @media (prefers-reduced-motion: reduce) {
     *,

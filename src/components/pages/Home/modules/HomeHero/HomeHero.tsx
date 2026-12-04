@@ -34,7 +34,11 @@ export const HomeHero = ({ isGradientDark, handlePaletteChange }: HomeHeroProps)
                 className='flex-1 w-full min-h-24 md:min-h-[calc(clamp(80px,10vh,100px)+16px)]'
             />
 
-            <div data-motion='hero-out' className='z-2 text-center px-6 md:px-8 relative max-w-360'>
+            <div
+                data-motion='hero-out'
+                data-intro-rise
+                className='z-2 text-center px-6 md:px-8 relative max-w-360'
+            >
                 <h1
                     className={`font-extrabold leading-tight text-5xl md:text-[clamp(2.5rem,8vw,8rem)] max-w-[90vw] md:max-w-[70vw] lg:max-w-[60vw] ${text}`}
                 >

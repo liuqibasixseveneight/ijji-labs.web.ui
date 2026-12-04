@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { siteGraph } from '../../../content/structuredData.ts';
+import { markAppStarted } from '../../../lib/intro.ts';
 import { useMotion } from '../../../lib/motion/useMotion.ts';
 import { BackToTop, Footer, Navbar, StructuredData, type Palette } from '../../ui';
 import type { HomeContextProps } from '../../pages/Home/types.ts';
@@ -11,6 +12,9 @@ export const RootLayout = () => {
     const { pathname } = useLocation();
     const mainRef = useRef<HTMLElement>(null);
     useMotion(mainRef);
+
+    // From here on, Home opens without its intro curtain (that's for the page a visit opens with).
+    useEffect(markAppStarted, []);
 
     // Only Home has the gradient; every other page has a dark navbar regardless.
     const isGradientDark = pathname === '/' && isPaletteDark;

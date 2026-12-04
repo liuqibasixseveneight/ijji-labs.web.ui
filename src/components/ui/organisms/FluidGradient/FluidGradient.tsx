@@ -4,6 +4,7 @@ import { palettes, defaultPaletteKey, type Palette, type SceneState } from './ut
 import type * as SceneModule from './utils/scene';
 import type { FluidGradientProps } from './types.ts';
 import { webglRenderer } from './utils/renderer.ts';
+import { markHeroReady } from '../../../../lib/intro.ts';
 import { type PaletteKey, PalettePicker } from '../../molecules';
 
 const resolvePalette = (palette: PaletteKey | Palette | undefined): Palette => {
@@ -42,7 +43,10 @@ export const FluidGradient = ({
         if (!canvasElement) return;
 
         // No moving fluid for people who ask for less motion: the still gradient stays.
-        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            markHeroReady();
+            return;
+        }
 
         let initialised = false;
         let idleHandle: number | undefined;
@@ -61,7 +65,10 @@ export const FluidGradient = ({
 
                 // No graphics chip (WebGL drawn on the CPU), or no WebGL: the still gradient
                 // stays, and three.js is never downloaded. See utils/renderer.ts.
-                if (webglRenderer() !== 'hardware') return;
+                if (webglRenderer() !== 'hardware') {
+                    markHeroReady();
+                    return;
+                }
 
                 const sceneModule = await import('./utils/scene');
                 if (cancelled || !canvasRef.current) return;
@@ -78,7 +85,10 @@ export const FluidGradient = ({
                 animate();
 
                 setTimeout(() => {
-                    if (!scene.destroyed) setWebglReady(true);
+                    if (scene.destroyed) return;
+                    setWebglReady(true);
+                    // Home's intro lifts once the fluid is moving.
+                    markHeroReady();
                 }, 150);
             };
 
@@ -168,6 +178,8 @@ export const FluidGradient = ({
         <div
             // Clipped with overflow, not `contain: strict`: WebKit mis-paints content around a
             // contained WebGL layer.
+            // Settles from a slight zoom as Home's intro lifts.
+            data-intro-zoom
             className='absolute inset-0 z-0 pointer-events-none overflow-hidden'
             style={{ background: placeholderGradient }}
         >
@@ -183,7 +195,10 @@ export const FluidGradient = ({
             />
 
             {showPalettePicker && (
-                <nav className='absolute bottom-0 left-0 right-0 h-[clamp(64px,10vh,100px)] z-10 pointer-events-auto'>
+                <nav
+                    data-intro-fade
+                    className='absolute bottom-0 left-0 right-0 h-[clamp(64px,10vh,100px)] z-10 pointer-events-auto'
+                >
                     <div className='flex items-center justify-end h-full w-full max-w-380 mx-auto px-6 md:px-8'>
                         <PalettePicker
                             activeKey={activePaletteKey}

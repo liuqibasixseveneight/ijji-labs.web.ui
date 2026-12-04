@@ -27,6 +27,26 @@ export const startSmoothScroll = () => {
 
 let clock = false;
 
+const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp']);
+const stopScroll = (event: Event) => event.preventDefault();
+const stopScrollKeys = (event: Event) => {
+    if (event instanceof KeyboardEvent && SCROLL_KEYS.has(event.key)) event.preventDefault();
+};
+
+/**
+ * Holds the page still (Home's intro), or lets it scroll again. By catching the wheel, touch
+ * and scrolling keys rather than hiding the overflow: that can take the scrollbar away and
+ * back, changing the page's width and moving whatever is sized to it.
+ */
+export const holdScroll = (hold: boolean) => {
+    const method = hold ? 'addEventListener' : 'removeEventListener';
+    window[method]('wheel', stopScroll, { passive: false });
+    window[method]('touchmove', stopScroll, { passive: false });
+    window[method]('keydown', stopScrollKeys);
+    if (hold) lenis?.stop();
+    else lenis?.start();
+};
+
 /**
  * Calls `listener` as Lenis scrolls the page (never, when smooth scrolling is off), and from
  * then on lets `tick` drive Lenis instead of its own frame loop: once GSAP has loaded, its
