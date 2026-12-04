@@ -25,6 +25,7 @@ export const SectionIntro = ({
         <div className={clsx('flex flex-col', align === 'center' && 'items-center text-center')}>
             <Heading
                 id={id}
+                data-motion='lines'
                 className={clsx(
                     TITLE_SIZES[size],
                     tone === 'dark' ? 'text-white' : 'text-ui-background-primary',
@@ -35,6 +36,7 @@ export const SectionIntro = ({
 
             {lede && (
                 <p
+                    data-motion='text'
                     className={clsx(
                         'text-lg sm:text-xl max-w-2xl leading-relaxed mb-16',
                         tone === 'dark' ? 'text-neutral-400' : 'text-neutral-600',

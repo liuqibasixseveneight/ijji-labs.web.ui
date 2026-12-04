@@ -33,7 +33,10 @@ export const NotFound = () => {
                     size='heading'
                 />
 
-                <ul className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-6'>
+                <ul
+                    data-motion='stagger'
+                    className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-6'
+                >
                     {nextSteps.links.map((link) => (
                         <li key={link.to}>
                             <LinkCard {...link} />

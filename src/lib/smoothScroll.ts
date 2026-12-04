@@ -24,6 +24,11 @@ export const startSmoothScroll = () => {
     requestAnimationFrame(raf);
 };
 
+/** Calls `listener` as Lenis scrolls the page (never, when smooth scrolling is off). */
+export const onSmoothScroll = (listener: () => void) => {
+    lenis?.on('scroll', listener);
+};
+
 /**
  * Ends any glide and tells Lenis where the page really is, so what comes next starts from
  * here. (Lenis keeps its own idea of the position: it misses jumps made while it was busy,

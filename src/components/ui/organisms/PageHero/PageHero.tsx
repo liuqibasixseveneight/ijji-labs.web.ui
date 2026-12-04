@@ -5,13 +5,17 @@ import type { PageHeroProps } from './types.ts';
 /** The top of every page but Home: a big title, a line or two, jump links and an image. */
 export const PageHero = ({ title, lede, links, image, children }: PageHeroProps) => (
     <Section tone='dark' spacing='md'>
-        <h1 className='text-5xl sm:text-7xl lg:text-8xl font-extrabold text-white mb-6 pt-[6svh]'>
+        <h1
+            data-motion='lines'
+            className='text-5xl sm:text-7xl lg:text-8xl font-extrabold text-white mb-6 pt-[6svh]'
+        >
             {title}
         </h1>
 
         {lede.map((paragraph, index) => (
             <p
                 key={index}
+                data-motion='text'
                 className={`text-xl text-white/60 max-w-xl ${index === lede.length - 1 ? 'mb-10' : 'mb-4'}`}
             >
                 {paragraph}
@@ -27,7 +31,7 @@ export const PageHero = ({ title, lede, links, image, children }: PageHeroProps)
         {children}
 
         {image && (
-            <ArtisticFrame className='w-full'>
+            <ArtisticFrame className='w-full' motion='frame'>
                 <ResponsiveImage
                     image={image.source}
                     alt={image.alt}

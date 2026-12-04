@@ -1,13 +1,16 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { siteGraph } from '../../../content/structuredData.ts';
+import { useMotion } from '../../../lib/motion/useMotion.ts';
 import { BackToTop, Footer, Navbar, StructuredData, type Palette } from '../../ui';
 import type { HomeContextProps } from '../../pages/Home/types.ts';
 
 export const RootLayout = () => {
     const [isPaletteDark, setIsPaletteDark] = useState(false);
     const { pathname } = useLocation();
+    const mainRef = useRef<HTMLElement>(null);
+    useMotion(mainRef);
 
     // Only Home has the gradient; every other page has a dark navbar regardless.
     const isGradientDark = pathname === '/' && isPaletteDark;
@@ -39,6 +42,7 @@ export const RootLayout = () => {
             <Navbar isGradientDark={isGradientDark} />
 
             <main
+                ref={mainRef}
                 id='main'
                 tabIndex={-1}
                 className='flex-1 flex flex-col -mt-20 md:-mt-[clamp(80px,10vh,100px)]'

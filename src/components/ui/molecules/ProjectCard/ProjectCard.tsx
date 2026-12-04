@@ -19,6 +19,7 @@ export const ProjectCard = ({
             }`}
         >
             <ArtisticFrame
+                motionPart='media'
                 cutSize={32}
                 className={`aspect-4/3 bg-neutral-900 ${flip ? 'md:order-last' : ''}`}
             >
@@ -46,17 +47,26 @@ export const ProjectCard = ({
             </ArtisticFrame>
 
             <div className={`flex flex-col gap-4 ${flip ? 'md:order-first' : ''}`}>
-                <p className='text-sm sm:text-base text-neutral-400 leading-relaxed uppercase font-semibold'>
+                <p
+                    data-motion-part='fade'
+                    className='text-sm sm:text-base text-neutral-400 leading-relaxed uppercase font-semibold'
+                >
                     {number}
                 </p>
 
-                <h3 className='text-4xl sm:text-5xl font-extrabold text-white leading-none'>
+                <h3
+                    data-motion-part='lines'
+                    className='text-4xl sm:text-5xl font-extrabold text-white leading-none'
+                >
                     {name}
                 </h3>
-                <p className='text-sm sm:text-base text-neutral-400 leading-relaxed max-w-sm'>
+                <p
+                    data-motion-part='text'
+                    className='text-sm sm:text-base text-neutral-400 leading-relaxed max-w-sm'
+                >
                     {description}
                 </p>
-                <div className='flex flex-wrap gap-2 mt-4 max-w-120'>
+                <div data-motion-part='items' className='flex flex-wrap gap-2 mt-4 max-w-120'>
                     {services.map((s) => (
                         <span
                             key={s}

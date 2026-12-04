@@ -6,7 +6,7 @@ import { MoreLink, ProjectCard, Section, SectionIntro } from '../../../../ui';
 export const HomeWork = () => (
     <Section tone='dark' labelledBy='home-work-title' innerClassName='pb-[12vh]'>
         <SectionIntro id='home-work-title' title={homeCopy.work.title} lede={homeCopy.work.lede} />
-        <div className='flex flex-col gap-[5vh]'>
+        <div data-motion='stagger' className='flex flex-col gap-[5vh]'>
             {projects.map((project, index) => (
                 <ProjectCard key={project.number} flip={index % 2 !== 0} {...project} />
             ))}

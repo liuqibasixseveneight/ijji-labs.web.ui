@@ -45,6 +45,11 @@ export default defineConfig({
                         return 'three';
                     }
 
+                    // Loaded on demand by the site's motion (src/lib/motion), like three.js.
+                    if (id.includes('node_modules/gsap')) {
+                        return 'gsap';
+                    }
+
                     if (id.includes('node_modules/react-dom')) {
                         return 'react-dom';
                     }
