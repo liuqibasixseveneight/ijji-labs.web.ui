@@ -2,7 +2,7 @@ import type { gsap as Gsap } from 'gsap';
 import type { ScrollTrigger as ScrollTriggerType } from 'gsap/ScrollTrigger';
 import type { SplitText as SplitTextType } from 'gsap/SplitText';
 
-import { onSmoothScroll } from '../smoothScroll.ts';
+import { syncSmoothScroll } from '../smoothScroll.ts';
 
 export type Motion = {
     gsap: typeof Gsap;
@@ -28,7 +28,7 @@ export const loadedMotion = () => motion;
 
 /**
  * GSAP, ScrollTrigger and SplitText, loaded on demand like three.js, so no page waits for
- * them; null when the site doesn't animate. ScrollTrigger follows Lenis's smooth scrolling.
+ * them; null when the site doesn't animate. GSAP's ticker drives Lenis's smooth scrolling.
  */
 export const loadMotion = async (): Promise<Motion | null> => {
     if (!motionAllowed()) return null;
@@ -39,7 +39,13 @@ export const loadMotion = async (): Promise<Motion | null> => {
         import('gsap/SplitText'),
     ]).then(([{ gsap }, { ScrollTrigger }, { SplitText }]) => {
         gsap.registerPlugin(ScrollTrigger, SplitText);
-        onSmoothScroll(() => ScrollTrigger.update());
+        // One clock: GSAP's ticker moves Lenis, then ScrollTrigger, in the same frame. With
+        // lag smoothing off, a slow frame never makes the scroll and its motion fall out of step.
+        syncSmoothScroll(
+            () => ScrollTrigger.update(),
+            (step) => gsap.ticker.add((seconds) => step(seconds * 1000)),
+        );
+        gsap.ticker.lagSmoothing(0);
         motion = { gsap, ScrollTrigger, SplitText };
         return motion;
     });

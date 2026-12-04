@@ -15,6 +15,10 @@ import type { Motion } from './loadMotion.ts';
  * Parts (`data-motion-part`, inside a `stagger` child) are `lines`, `text`, `fade`, `rule`
  * (a line drawn from the left), `items` (its children one by one), `pop` (grows into place)
  * and `media` (its pictures wipe open).
+ *
+ * Tied to the scroll: `data-motion-depth` (a big heading drifts a little slower than the page)
+ * and `data-motion-focus` (the element gets `is-focused` while it crosses the reading line, for
+ * CSS to style: a step in a sequence lighting up as it's read).
  */
 export type MotionKind =
     | 'lines'
@@ -40,6 +44,12 @@ const STAGGER = 0.1;
 const PART_GAP = 0.08;
 /** How far a large image is zoomed while it drifts, so its edges never show. */
 const DRIFT_SCALE = 1.1;
+/** How far a big heading drifts either side of its place as it passes (`data-motion-depth`). */
+const DEPTH = 28;
+/** Scroll-linked motion trails the scroll by this many seconds, so it glides rather than ticks. */
+const SCRUB = 0.5;
+/** Where a step comes into focus (`data-motion-focus`): a little above the middle. */
+const READING_LINE = '58%';
 
 type Options = {
     /**
@@ -71,6 +81,9 @@ export const animatePage = (
         el.getBoundingClientRect().top + window.scrollY < screenBottom;
 
     const splits = new Map<HTMLElement, InstanceType<typeof SplitText>>();
+    /** Each split element's size as rendered, to check splitting it moved nothing. */
+    const sizes = new Map<HTMLElement, [number, number]>();
+    const sizeOf = (el: HTMLElement): [number, number] => [el.offsetWidth, el.offsetHeight];
     const intro: Unit[][] = [];
     const later: Unit[][] = [];
     const heroes: { el: HTMLElement; kind: MotionKind }[] = [];
@@ -82,6 +95,7 @@ export const animatePage = (
         // ARIA left alone: the text stays in place, only wrapped by line, so it reads as
         // before. (SplitText's own labelling isn't allowed on a paragraph, and would hide a
         // link inside from screen readers while it's still focusable.)
+        sizes.set(el, sizeOf(el));
         const made = SplitText.create(el, {
             type: 'lines',
             aria: 'none',
@@ -130,10 +144,15 @@ export const animatePage = (
     };
 
     const show = (el: HTMLElement, effect: Effect, timeline: gsap.core.Timeline, at: number) => {
+        const lines = splits.get(el)?.lines;
+        if ((effect === 'lines' || effect === 'text') && !lines) {
+            show(el, 'fade', timeline, at);
+            return;
+        }
         switch (effect) {
             case 'lines':
                 timeline.to(
-                    splits.get(el)?.lines ?? [],
+                    lines ?? [],
                     {
                         yPercent: 0,
                         rotate: 0,
@@ -147,7 +166,7 @@ export const animatePage = (
                 break;
             case 'text':
                 timeline.to(
-                    splits.get(el)?.lines ?? [],
+                    lines ?? [],
                     {
                         y: 0,
                         opacity: 1,
@@ -239,6 +258,22 @@ export const animatePage = (
         }
     };
 
+    /**
+     * Text that splitting reflowed (SplitText measures word by word, so a line can break a word
+     * sooner than the browser would) would jump once the split is undone. It's put back whole
+     * and simply fades up instead, so nothing moves after its reveal.
+     */
+    const keepLayout = () => {
+        splits.forEach((made, el) => {
+            const [width, height] = sizes.get(el) ?? sizeOf(el);
+            const [nowWidth, nowHeight] = sizeOf(el);
+            if (Math.abs(nowWidth - width) < 1 && Math.abs(nowHeight - height) < 1) return;
+            made.revert();
+            splits.delete(el);
+            hide(el, 'fade');
+        });
+    };
+
     const hideUnit = ({ el, effect, parts }: Unit) => {
         hide(el, effect);
         parts.forEach((part) => hide(part.el, part.effect));
@@ -289,6 +324,7 @@ export const animatePage = (
 
         const moving = [...intro, ...later].flat();
         moving.forEach(hideUnit);
+        keepLayout();
         drifting.push(...moving.filter((unit) => unit.effect === 'frame').map((unit) => unit.el));
 
         // The first screen of a new page, in the order it reads.
@@ -324,10 +360,40 @@ export const animatePage = (
                                 trigger: frame,
                                 start: 'top bottom',
                                 end: 'bottom top',
-                                scrub: true,
+                                scrub: SCRUB,
                             },
                         },
                     );
+                });
+
+                // Big headings drift a touch slower than the page, for depth. Only those below
+                // the first screen: their starting offset is set out of sight, so none jumps.
+                root.querySelectorAll<HTMLElement>('[data-motion-depth]').forEach((el) => {
+                    if (onFirstScreen(el)) return;
+                    gsap.fromTo(
+                        el,
+                        { y: DEPTH },
+                        {
+                            y: -DEPTH,
+                            ease: 'none',
+                            scrollTrigger: {
+                                trigger: el,
+                                start: 'top bottom',
+                                end: 'bottom top',
+                                scrub: SCRUB,
+                            },
+                        },
+                    );
+                });
+
+                // A step in a sequence is in focus while it crosses the reading line.
+                root.querySelectorAll<HTMLElement>('[data-motion-focus]').forEach((el) => {
+                    ScrollTrigger.create({
+                        trigger: el,
+                        start: `top ${READING_LINE}`,
+                        end: `bottom ${READING_LINE}`,
+                        toggleClass: { targets: el, className: 'is-focused' },
+                    });
                 });
 
                 heroes.forEach(({ el, kind }) => {

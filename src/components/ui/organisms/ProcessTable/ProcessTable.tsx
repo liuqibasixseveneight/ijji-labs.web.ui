@@ -16,9 +16,12 @@ export const ProcessTable = ({ steps }: ProcessTableProps) => {
             </div>
 
             {steps.map((step, index) => (
+                // In focus (`is-focused`) while it crosses the reading line: its number darkens
+                // and a short rule draws in beneath it.
                 <div
                     key={step.number}
-                    className='relative py-6 md:py-7 grid grid-cols-[3.5rem_1fr] md:grid-cols-[3.5rem_1fr_1.6fr] gap-x-6 md:gap-x-10 gap-y-2'
+                    data-motion-focus
+                    className='group/step relative py-6 md:py-7 grid grid-cols-[3.5rem_1fr] md:grid-cols-[3.5rem_1fr_1.6fr] gap-x-6 md:gap-x-10 gap-y-2'
                 >
                     {/* The rules between rows, drawn in from the left as each row arrives. */}
                     {index === 0 && (
@@ -38,9 +41,15 @@ export const ProcessTable = ({ steps }: ProcessTableProps) => {
 
                     <span
                         data-motion-part='fade'
-                        className='text-sm font-semibold text-neutral-500 row-span-2 md:row-span-1 flex items-start md:items-center'
+                        className='text-sm font-semibold text-neutral-500 transition-colors duration-500 group-[.is-focused]/step:text-ui-background-primary row-span-2 md:row-span-1 flex items-start md:items-center'
                     >
-                        {step.number}
+                        <span className='relative'>
+                            {step.number}
+                            <span
+                                aria-hidden='true'
+                                className='absolute left-0 -bottom-1.5 h-0.5 w-full origin-left scale-x-0 bg-current transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-[.is-focused]/step:scale-x-100'
+                            />
+                        </span>
                     </span>
 
                     <span

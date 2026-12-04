@@ -5,7 +5,7 @@ export const ServiceCards = ({ cardData }: ServiceCardsProps) => {
     return (
         <div
             data-motion='stagger'
-            className='grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-px mx-auto'
+            className='grid w-full grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-px'
         >
             {cardData.map((card, index: number) => (
                 <ServiceCard key={`${card.title}-${index}`} {...card} />

@@ -17,6 +17,7 @@ export const startSmoothScroll = () => {
     });
 
     const raf = (time: number) => {
+        if (clock) return;
         lenis?.raf(time);
         requestAnimationFrame(raf);
     };
@@ -24,9 +25,22 @@ export const startSmoothScroll = () => {
     requestAnimationFrame(raf);
 };
 
-/** Calls `listener` as Lenis scrolls the page (never, when smooth scrolling is off). */
-export const onSmoothScroll = (listener: () => void) => {
-    lenis?.on('scroll', listener);
+let clock = false;
+
+/**
+ * Calls `listener` as Lenis scrolls the page (never, when smooth scrolling is off), and from
+ * then on lets `tick` drive Lenis instead of its own frame loop: once GSAP has loaded, its
+ * ticker moves the page and everything tied to the scroll in the same frame, so scroll-linked
+ * motion never lags the page by a frame.
+ */
+export const syncSmoothScroll = (
+    listener: () => void,
+    tick: (step: (milliseconds: number) => void) => void,
+) => {
+    if (!lenis) return;
+    lenis.on('scroll', listener);
+    clock = true;
+    tick((milliseconds) => lenis?.raf(milliseconds));
 };
 
 /**
