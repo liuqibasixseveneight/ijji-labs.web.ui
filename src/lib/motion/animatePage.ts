@@ -1,6 +1,7 @@
 import { introWaiting, onIntroLift } from '../intro.ts';
 import { heroTitle } from './heroTitle.ts';
 import type { Motion } from './loadMotion.ts';
+import { replayOnReturn } from './replay.ts';
 
 /**
  * What an element marked `data-motion` does as it comes into view:
@@ -8,7 +9,8 @@ import type { Motion } from './loadMotion.ts';
  * - `text`: running text arrives line by line.
  * - `rise`: fades up as one.
  * - `stagger`: its children come in one after another. A child (a card, a row) rises, then
- *   plays its own parts (`data-motion-part`) in the order they read.
+ *   plays its own parts (`data-motion-part`) in the order they read; one marked
+ *   `data-motion-unit='still'` stays put and only plays its parts.
  * - `frame`: a large image wipes open from the bottom as the picture settles, then drifts
  *   gently as the page scrolls.
  * - In a hero (`data-motion-hero`), as it scrolls away: `hero-out` lifts and fades, `hero-drift`
@@ -16,7 +18,7 @@ import type { Motion } from './loadMotion.ts';
  *
  * Parts (`data-motion-part`, inside a `stagger` child) are `lines`, `text`, `fade`, `rule`
  * (a line drawn from the left), `items` (its children one by one), `pop` (grows into place)
- * and `media` (its pictures wipe open).
+ * `media` (its pictures wipe open) and `field` (a form field draws open from the left).
  *
  * Tied to the scroll: `data-motion-depth` (a big heading drifts a little slower than the page)
  * and `data-motion-focus` (the element gets `is-focused` while it crosses the reading line, for
@@ -33,9 +35,21 @@ export type MotionKind =
     | 'hero-fade'
     | 'hero-title'
     | 'hero-lede';
-export type MotionPart = 'lines' | 'text' | 'fade' | 'rule' | 'items' | 'pop' | 'media';
+export type MotionPart = 'lines' | 'text' | 'fade' | 'rule' | 'items' | 'pop' | 'media' | 'field';
 
-type Effect = 'lines' | 'text' | 'rise' | 'fade' | 'rule' | 'items' | 'pop' | 'media' | 'frame';
+export type Effect =
+    | 'lines'
+    | 'text'
+    | 'rise'
+    | 'fade'
+    | 'rule'
+    | 'items'
+    | 'pop'
+    | 'media'
+    | 'field'
+    | 'frame'
+    /** Doesn't move itself; only its parts play. */
+    | 'still';
 
 /** Where a reveal starts: once the element's top is a little way up the screen. */
 const START = 'top 88%';
@@ -48,6 +62,9 @@ const STAGGER = 0.1;
 const PART_GAP = 0.08;
 /** How far a large image is zoomed while it drifts, so its edges never show. */
 const DRIFT_SCALE = 1.1;
+/** A form field draws open from the left, its rounded box wiping in. */
+export const FIELD_SHUT = 'inset(0% 100% 0% 0% round 0.75rem)';
+export const FIELD_OPEN = 'inset(0% 0% 0% 0% round 0.75rem)';
 /** How far a big heading drifts either side of its place as it passes (`data-motion-depth`). */
 const DEPTH = 28;
 /** Scroll-linked motion trails the scroll by this many seconds, so it glides rather than ticks. */
@@ -68,7 +85,11 @@ type Options = {
     scrollTop: number;
 };
 
-type Unit = { el: HTMLElement; effect: Effect; parts: { el: HTMLElement; effect: Effect }[] };
+export type Unit = {
+    el: HTMLElement;
+    effect: Effect;
+    parts: { el: HTMLElement; effect: Effect }[];
+};
 
 const HERO_KINDS = new Set<MotionKind>(['hero-out', 'hero-drift', 'hero-fade']);
 
@@ -93,6 +114,10 @@ export const animatePage = (
     const sizeOf = (el: HTMLElement): [number, number] => [el.offsetWidth, el.offsetHeight];
     const intro: Unit[][] = [];
     const later: Unit[][] = [];
+    /** On the first screen of a first visit: shown as rendered, and replayed from then on. */
+    const resting: Unit[][] = [];
+    /** Units that have had their first reveal (or never needed one). */
+    const revealed = new Set<HTMLElement>();
     const heroes: { el: HTMLElement; kind: MotionKind }[] = [];
     const drifting: HTMLElement[] = [];
     const heroText: Partial<Record<'hero-title' | 'hero-lede', HTMLElement>> = {};
@@ -144,6 +169,9 @@ export const animatePage = (
                 break;
             case 'media':
                 gsap.set(imagesOf(el), { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.3 });
+                break;
+            case 'field':
+                gsap.set(el, { clipPath: FIELD_SHUT, opacity: 0 });
                 break;
             case 'frame':
                 gsap.set(el, { y: 60 });
@@ -248,6 +276,19 @@ export const animatePage = (
                     at,
                 );
                 break;
+            case 'field':
+                timeline.to(
+                    el,
+                    {
+                        clipPath: FIELD_OPEN,
+                        opacity: 1,
+                        duration: 1.1,
+                        ease: SETTLE,
+                        clearProps: 'clipPath,opacity',
+                    },
+                    at,
+                );
+                break;
             case 'frame':
                 timeline
                     .to(el, { y: 0, duration: 1.4, ease: SETTLE, clearProps: 'transform' }, at)
@@ -298,7 +339,10 @@ export const animatePage = (
     /** Plays a group in, each unit a beat after the last. */
     const showGroup = (group: Unit[]) => {
         const timeline = gsap.timeline();
-        group.forEach((unit, index) => showUnit(unit, timeline, index * STAGGER));
+        group.forEach((unit, index) => {
+            revealed.add(unit.el);
+            showUnit(unit, timeline, index * STAGGER);
+        });
         return timeline;
     };
 
@@ -320,11 +364,20 @@ export const animatePage = (
                     ? [...el.children].map((child) => {
                           const parts = [
                               ...child.querySelectorAll<HTMLElement>('[data-motion-part]'),
-                          ].map((part) => ({
-                              el: part,
-                              effect: part.dataset.motionPart as MotionPart,
-                          }));
-                          return { el: child as HTMLElement, effect: 'rise', parts };
+                          ]
+                              // Not the parts of a list inside it, which plays its own.
+                              .filter((part) => part.closest('[data-motion="stagger"]') === el)
+                              .map((part) => ({
+                                  el: part,
+                                  effect: part.dataset.motionPart as MotionPart,
+                              }));
+                          // A child marked `data-motion-unit='still'` stays put while its parts
+                          // play (a card whose backdrop shouldn't show through as it fades).
+                          const effect: Effect =
+                              (child as HTMLElement).dataset.motionUnit === 'still'
+                                  ? 'still'
+                                  : 'rise';
+                          return { el: child as HTMLElement, effect, parts };
                       })
                     : [{ el, effect: kind as Effect, parts: [] }];
 
@@ -332,6 +385,10 @@ export const animatePage = (
             const below = units.filter((unit) => !onFirstScreen(unit.el));
 
             if (entrance && onScreen.length) intro.push(onScreen);
+            if (!entrance && onScreen.length) {
+                resting.push(onScreen);
+                onScreen.forEach((unit) => revealed.add(unit.el));
+            }
             if (below.length) later.push(below);
         });
 
@@ -378,6 +435,24 @@ export const animatePage = (
                                 showGroup(group.filter((unit) => entered.includes(unit.el))),
                         },
                     );
+                });
+
+                // And again each time they come back into view, scrolling down or up.
+                replayOnReturn(motion, [...intro, ...later, ...resting], {
+                    ready: (unit) => revealed.has(unit.el),
+                    settle: (el) => {
+                        const made = splits.get(el);
+                        gsap.killTweensOf([
+                            el,
+                            ...el.children,
+                            ...imagesOf(el),
+                            ...(made?.lines ?? []),
+                        ]);
+                        made?.revert();
+                        splits.delete(el);
+                    },
+                    inContext: (fn) => context.add(fn),
+                    driftScale: DRIFT_SCALE,
                 });
 
                 // Large images drift a little slower than the page as it scrolls past.

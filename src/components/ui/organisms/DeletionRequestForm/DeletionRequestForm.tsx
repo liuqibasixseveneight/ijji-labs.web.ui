@@ -48,6 +48,7 @@ export const DeletionRequestForm = ({ app }: DeletionRequestFormProps) => {
             onSubmit={handleSubmit(onSubmit)}
             noValidate
             aria-label={`Ask us to delete your ${app.name} account`}
+            data-motion='stagger'
             className='relative flex flex-col gap-6 bg-neutral-100 p-6 sm:p-8 text-base'
         >
             <Honeypot {...register('website')} />
@@ -78,7 +79,10 @@ export const DeletionRequestForm = ({ app }: DeletionRequestFormProps) => {
             </FieldWrapper>
 
             <div className='flex flex-col gap-2'>
-                <label className='flex items-start gap-3 text-neutral-800 cursor-pointer'>
+                <label
+                    data-motion-part='fade'
+                    className='flex items-start gap-3 text-neutral-800 cursor-pointer'
+                >
                     <input
                         type='checkbox'
                         {...register('confirm')}

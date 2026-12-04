@@ -16,19 +16,25 @@ const Block = ({ block }: { block: PolicyBlock }) => {
     switch (block.type) {
         case 'paragraph':
             return (
-                <p>
+                <p data-motion-part='fade'>
                     <RichText text={block.text} />
                 </p>
             );
         case 'note':
             return (
-                <p className='border-l-4 border-brand-primary bg-neutral-100 px-5 py-4 text-neutral-800'>
+                <p
+                    data-motion-part='fade'
+                    className='border-l-4 border-brand-primary bg-neutral-100 px-5 py-4 text-neutral-800'
+                >
                     <RichText text={block.text} />
                 </p>
             );
         case 'list':
             return (
-                <ul className='list-disc pl-6 flex flex-col gap-2 marker:text-neutral-400'>
+                <ul
+                    data-motion-part='fade'
+                    className='list-disc pl-6 flex flex-col gap-2 marker:text-neutral-400'
+                >
                     {block.items.map((item, index) => (
                         <li key={index}>
                             <RichText text={item} />
@@ -38,7 +44,7 @@ const Block = ({ block }: { block: PolicyBlock }) => {
             );
         case 'table':
             return (
-                <div className='overflow-x-auto -mx-6 px-6 md:mx-0 md:px-0'>
+                <div data-motion-part='fade' className='overflow-x-auto -mx-6 px-6 md:mx-0 md:px-0'>
                     <table className='w-full min-w-xl text-left text-base border-collapse'>
                         <thead>
                             <tr className='border-b border-neutral-300'>
@@ -81,7 +87,12 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
     <>
         <Section tone='dark' spacing='md'>
             {breadcrumb && (
-                <nav aria-label='Breadcrumb' className='pt-[6svh] mb-6' data-print='hide'>
+                <nav
+                    aria-label='Breadcrumb'
+                    data-motion='fade'
+                    className='pt-[6svh] mb-6'
+                    data-print='hide'
+                >
                     <ol className='flex flex-wrap items-center gap-2 text-sm text-white/50'>
                         {breadcrumb.map((crumb, index) => (
                             <li key={crumb.to} className='flex items-center gap-2'>
@@ -99,12 +110,15 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
             )}
 
             <h1
+                data-motion='lines'
                 className={`text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white mb-6 ${breadcrumb ? '' : 'pt-[6svh]'}`}
             >
                 {document.title}
             </h1>
-            <p className='text-xl text-white/60 max-w-2xl mb-6'>{document.summary}</p>
-            <p className='text-sm text-white/60 uppercase tracking-widest'>
+            <p data-motion='text' className='text-xl text-white/60 max-w-2xl mb-6'>
+                {document.summary}
+            </p>
+            <p data-motion='fade' className='text-sm text-white/60 uppercase tracking-widest'>
                 Effective{' '}
                 <time dateTime={document.effectiveDate}>{formatDate(document.effectiveDate)}</time>
             </p>
@@ -119,11 +133,15 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
                 >
                     <h2
                         id='contents-title'
+                        data-motion='fade'
                         className='text-xs font-bold tracking-widest uppercase text-neutral-500 mb-4'
                     >
                         On this page
                     </h2>
-                    <ol className='grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-base'>
+                    <ol
+                        data-motion='items'
+                        className='grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-base'
+                    >
                         {document.sections.map((section) => (
                             <li key={section.id}>
                                 <a href={`#${section.id}`} className='link-highlight link-marked'>
@@ -135,7 +153,12 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
                 </nav>
             )}
 
-            <div className='flex flex-col gap-14 text-lg leading-relaxed text-neutral-700'>
+            {/* Each section rises as it comes into view: its heading line by line, then its
+            paragraphs, lists and tables one after another. */}
+            <div
+                data-motion='stagger'
+                className='flex flex-col gap-14 text-lg leading-relaxed text-neutral-700'
+            >
                 {document.sections.map((section) => (
                     <section
                         key={section.id}
@@ -144,6 +167,7 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
                     >
                         <h2
                             id={`${section.id}-title`}
+                            data-motion-part='lines'
                             className='text-2xl md:text-3xl font-semibold text-ui-background-primary mb-6'
                         >
                             {section.heading}
@@ -156,7 +180,10 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
                         </div>
 
                         {section.faqs && (
-                            <dl className='flex flex-col divide-y divide-neutral-200 border-y border-neutral-200'>
+                            <dl
+                                data-motion-part='items'
+                                className='flex flex-col divide-y divide-neutral-200 border-y border-neutral-200'
+                            >
                                 {section.faqs.map((faq) => (
                                     <div key={faq.question} className='py-6'>
                                         <dt className='font-semibold text-ui-background-primary mb-2'>

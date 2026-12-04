@@ -10,7 +10,12 @@ import { scrollToTop } from '../../../../lib/smoothScroll.ts';
 
 /** A column's heading: small, spaced capitals, as the site's eyebrows. */
 const ColumnHeading = ({ children }: { children: string }) => (
-    <h2 className='text-xs font-medium uppercase tracking-widest text-white/60 mb-5'>{children}</h2>
+    <h2
+        data-motion-part='fade'
+        className='text-xs font-medium uppercase tracking-widest text-white/60 mb-5'
+    >
+        {children}
+    </h2>
 );
 
 /**
@@ -50,7 +55,9 @@ const FooterLink = ({
 const Column = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className='min-w-0'>
         <ColumnHeading>{title}</ColumnHeading>
-        <ul className='flex flex-col items-start gap-3'>{children}</ul>
+        <ul data-motion-part='items' className='flex flex-col items-start gap-3'>
+            {children}
+        </ul>
     </div>
 );
 
@@ -98,16 +105,23 @@ export const Footer = () => (
             <section
                 aria-labelledby='footer-invitation'
                 // The email centred against the heading and its line, as a heading-and-action row.
-                className='flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between py-16 md:py-20 border-b border-white/10'
+                className='relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between py-16 md:py-20'
             >
+                {/* The dividers draw in from the left as they come into view. */}
+                <span
+                    aria-hidden='true'
+                    data-motion='rule'
+                    className='absolute inset-x-0 bottom-0 h-px bg-white/10'
+                />
                 <div className='max-w-2xl'>
                     <h2
                         id='footer-invitation'
+                        data-motion='lines'
                         className='text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]'
                     >
                         Have a website in mind?
                     </h2>
-                    <p className='mt-4 text-white/60'>
+                    <p data-motion='text' className='mt-4 text-white/60'>
                         Tell us about your business or project, and what you need. We reply{' '}
                         {site.replyTime}.
                     </p>
@@ -115,6 +129,7 @@ export const Footer = () => (
                 {/* The footer's own link style, larger: white, turning yellow and rolling. */}
                 <a
                     href={`mailto:${site.studioEmail}`}
+                    data-motion='rise'
                     // On the text's baseline: the arrow sits on it as a typed one would, sized to the letters.
                     className='group self-start lg:self-auto inline-flex items-baseline gap-[0.3em] max-w-full text-xl md:text-2xl font-bold text-white hover:text-brand-primary focus-visible:text-brand-primary transition-colors'
                 >
@@ -139,11 +154,18 @@ export const Footer = () => (
                 </a>
             </section>
 
-            <div className='grid grid-cols-2 gap-x-6 gap-y-12 py-14 md:grid-cols-4 lg:grid-cols-12 border-b border-white/10'>
+            <div
+                data-motion='stagger'
+                className='grid grid-cols-2 gap-x-6 gap-y-12 py-14 md:grid-cols-4 lg:grid-cols-12'
+            >
                 <div className='col-span-2 md:col-span-4 lg:col-span-5 flex flex-col items-start gap-4'>
                     <Logo isWhite />
-                    <p className='text-sm text-white/60 max-w-xs'>{site.tagline}</p>
-                    <p className='text-sm text-white/60'>{site.location}</p>
+                    <p data-motion-part='fade' className='text-sm text-white/60 max-w-xs'>
+                        {site.tagline}
+                    </p>
+                    <p data-motion-part='fade' className='text-sm text-white/60'>
+                        {site.location}
+                    </p>
                 </div>
 
                 <nav aria-label='Footer' className='lg:col-span-2 lg:col-start-7'>
@@ -172,8 +194,12 @@ export const Footer = () => (
                     ))}
                 </nav>
             </div>
+            <div aria-hidden='true' data-motion='rule' className='h-px bg-white/10' />
 
-            <div className='flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between py-6 text-sm text-white/60'>
+            <div
+                data-motion='rise'
+                className='flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between py-6 text-sm text-white/60'
+            >
                 <p>&copy; 2026 {site.name}</p>
                 <FooterBackToTop />
             </div>

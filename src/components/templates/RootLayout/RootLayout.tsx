@@ -10,8 +10,9 @@ import type { HomeContextProps } from '../../pages/Home/types.ts';
 export const RootLayout = () => {
     const [isPaletteDark, setIsPaletteDark] = useState(false);
     const { pathname } = useLocation();
-    const mainRef = useRef<HTMLElement>(null);
-    useMotion(mainRef);
+    // The page's motion covers its content and the footer.
+    const layoutRef = useRef<HTMLDivElement>(null);
+    useMotion(layoutRef);
 
     // From here on, Home opens without its intro curtain (that's for the page a visit opens with).
     useEffect(markAppStarted, []);
@@ -34,7 +35,7 @@ export const RootLayout = () => {
     const outletContext: HomeContextProps = { isGradientDark, handlePaletteChange };
 
     return (
-        <div className='flex flex-col min-h-screen relative'>
+        <div ref={layoutRef} className='flex flex-col min-h-screen relative'>
             <a
                 href='#main'
                 className='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-brand-primary focus:text-ui-background-primary focus:px-4 focus:py-2 focus:font-bold'
@@ -46,7 +47,6 @@ export const RootLayout = () => {
             <Navbar isGradientDark={isGradientDark} />
 
             <main
-                ref={mainRef}
                 id='main'
                 tabIndex={-1}
                 className='flex-1 flex flex-col -mt-20 md:-mt-[clamp(80px,10vh,100px)]'

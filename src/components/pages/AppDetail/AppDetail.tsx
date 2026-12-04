@@ -49,7 +49,10 @@ export const AppDetail = () => {
                     { label: 'Privacy and support', href: '#privacy-and-support' },
                 ]}
             >
-                <div className='flex flex-col sm:flex-row sm:items-center gap-8 mb-4'>
+                <div
+                    data-motion='rise'
+                    className='flex flex-col sm:flex-row sm:items-center gap-8 mb-4'
+                >
                     <AppMark slug={app.slug} size='lg' priority />
                     <PlatformBadges platforms={app.platforms} />
                 </div>

@@ -1,4 +1,6 @@
-import { cloneElement, isValidElement, useId, type ReactElement } from 'react';
+import { cloneElement, isValidElement, useId, useRef, type ReactElement } from 'react';
+
+import { usePlayIn } from '../../../../lib/motion/usePlayIn.ts';
 
 import type { FieldWrapperProps } from './types.ts';
 
@@ -6,6 +8,20 @@ type FieldAria = {
     'aria-required'?: boolean;
     'aria-invalid'?: boolean;
     'aria-describedby'?: string;
+    'data-motion-part'?: string;
+};
+
+/** A field's error, dropping in under it as it appears. */
+const FieldError = ({ id, children }: { id: string; children: string }) => {
+    const ref = useRef<HTMLParagraphElement>(null);
+    usePlayIn(ref, ({ gsap }, el) => {
+        gsap.from(el, { y: -6, opacity: 0, duration: 0.5, ease: 'power3.out', clearProps: 'all' });
+    });
+    return (
+        <p ref={ref} id={id} role='alert' className='text-xs text-red-700 font-medium'>
+            {children}
+        </p>
+    );
 };
 
 /**
@@ -22,13 +38,18 @@ export const FieldWrapper = ({ label, error, required, children }: FieldWrapperP
               'aria-required': required || undefined,
               'aria-invalid': error ? true : undefined,
               'aria-describedby': error ? errorId : undefined,
+              // In a form that plays in, it draws open after its label (see lib/motion).
+              'data-motion-part': 'field',
           })
         : children;
 
     return (
         <div className='flex flex-col gap-2'>
             <label className='flex flex-col gap-2'>
-                <span className='text-xs font-bold tracking-widest uppercase text-neutral-600'>
+                <span
+                    data-motion-part='fade'
+                    className='text-xs font-bold tracking-widest uppercase text-neutral-600'
+                >
                     {label}
                     {required && (
                         <span aria-hidden='true' className='text-red-700 ml-1'>
@@ -40,11 +61,7 @@ export const FieldWrapper = ({ label, error, required, children }: FieldWrapperP
                 {field}
             </label>
 
-            {error && (
-                <p id={errorId} role='alert' className='text-xs text-red-700 font-medium'>
-                    {error}
-                </p>
-            )}
+            {error && <FieldError id={errorId}>{error}</FieldError>}
         </div>
     );
 };
