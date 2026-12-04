@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useHydrated } from '../../../../lib/useHydrated.ts';
-import { isOpeningPage, whenHeroReady } from '../../../../lib/intro.ts';
+import {
+    isOpeningPage,
+    runIntroLift,
+    whenHeroReady,
+    whenMotionReady,
+} from '../../../../lib/intro.ts';
 import { motionAllowed } from '../../../../lib/motion/loadMotion.ts';
 import { holdScroll } from '../../../../lib/smoothScroll.ts';
 
@@ -79,10 +84,11 @@ export const IntroCurtain = () => {
         const add = (amount: number) => () => {
             loaded = Math.min(1, loaded + amount);
         };
-        void document.fonts?.ready.then(add(0.25));
-        if (document.readyState === 'complete') add(0.2)();
-        else window.addEventListener('load', add(0.2), { once: true });
-        void whenHeroReady().then(add(0.35));
+        void document.fonts?.ready.then(add(0.2));
+        if (document.readyState === 'complete') add(0.15)();
+        else window.addEventListener('load', add(0.15), { once: true });
+        void whenHeroReady().then(add(0.3));
+        void whenMotionReady().then(add(0.15));
 
         const play = (
             element: Element | null,
@@ -94,6 +100,8 @@ export const IntroCurtain = () => {
 
         const lift = () => {
             rememberSeen();
+            // GSAP plays the hero's heading in (see heroTitle); it marks what it has taken.
+            runIntroLift();
 
             play(
                 meterRef.current,
@@ -146,13 +154,15 @@ export const IntroCurtain = () => {
                     easing: SETTLE,
                 }),
             );
-            document.querySelectorAll('[data-intro-rise]').forEach((element) =>
-                play(element, [{ transform: 'translateY(14vh)' }, { transform: 'none' }], {
-                    duration: 1400,
-                    delay: 420,
-                    easing: SETTLE,
-                }),
-            );
+            document
+                .querySelectorAll('[data-intro-rise]:not([data-intro-taken])')
+                .forEach((element) =>
+                    play(element, [{ transform: 'translateY(14vh)' }, { transform: 'none' }], {
+                        duration: 1400,
+                        delay: 420,
+                        easing: SETTLE,
+                    }),
+                );
             document.querySelectorAll('[data-intro-fade]').forEach((element, index) =>
                 play(
                     element,

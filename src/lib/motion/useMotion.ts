@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { introShowing, markMotionReady } from '../intro.ts';
 import { animatePage } from './animatePage.ts';
 import { loadedMotion, loadMotion, motionAllowed, type Motion } from './loadMotion.ts';
 
@@ -48,6 +49,7 @@ export const useMotion = (root: RefObject<HTMLElement | null>) => {
                 scrollTop: entrance ? destination(hash) : window.scrollY,
             });
             revert = page.revert;
+            markMotionReady();
             // A frame later: by then the page has moved to its top or its section.
             requestAnimationFrame(() => requestAnimationFrame(() => !cancelled && page.start()));
         };
@@ -57,12 +59,16 @@ export const useMotion = (root: RefObject<HTMLElement | null>) => {
         if (motion) {
             run(motion);
         } else {
-            // The first page: split headings into lines only once the fonts are in.
-            cancelIdle = whenIdle(() => {
+            // The first page: split headings into lines only once the fonts are in. Behind
+            // Home's curtain, straight away (the curtain waits for it, to hand over the hero's
+            // heading); otherwise once the page is idle, so it waits for nothing.
+            const load = () => {
                 void Promise.all([loadMotion(), document.fonts?.ready])
                     .then(([loaded]) => loaded && run(loaded))
                     .catch(() => {});
-            });
+            };
+            if (introShowing()) load();
+            else cancelIdle = whenIdle(load);
         }
 
         return () => {

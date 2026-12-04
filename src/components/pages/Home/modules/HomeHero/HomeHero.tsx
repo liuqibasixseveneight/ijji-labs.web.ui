@@ -36,15 +36,18 @@ export const HomeHero = ({ isGradientDark, handlePaletteChange }: HomeHeroProps)
 
             <div
                 data-motion='hero-out'
-                data-intro-rise
-                className='z-2 text-center px-6 md:px-8 relative max-w-360'
+                className='z-2 w-full text-center px-6 md:px-8 relative max-w-360'
             >
                 <h1
-                    className={`font-extrabold leading-tight text-5xl md:text-[clamp(2.5rem,8vw,8rem)] max-w-[90vw] md:max-w-[70vw] lg:max-w-[60vw] ${text}`}
+                    data-motion='hero-title'
+                    data-intro-rise
+                    className={`mx-auto font-extrabold leading-tight text-5xl md:text-[clamp(2.5rem,8vw,8rem)] max-w-[90vw] md:max-w-[70vw] lg:max-w-[60vw] ${text}`}
                 >
                     {homeCopy.hero.title}
                 </h1>
                 <p
+                    data-motion='hero-lede'
+                    data-intro-rise
                     className={`mt-4 text-[clamp(1.25rem,4vw,2rem)] max-w-[90vw] md:max-w-[60vw] lg:max-w-[50vw] mx-auto ${text}`}
                 >
                     {homeCopy.hero.lede}

@@ -1,3 +1,5 @@
+import { introWaiting, onIntroLift } from '../intro.ts';
+import { heroTitle } from './heroTitle.ts';
 import type { Motion } from './loadMotion.ts';
 
 /**
@@ -28,7 +30,9 @@ export type MotionKind =
     | 'frame'
     | 'hero-out'
     | 'hero-drift'
-    | 'hero-fade';
+    | 'hero-fade'
+    | 'hero-title'
+    | 'hero-lede';
 export type MotionPart = 'lines' | 'text' | 'fade' | 'rule' | 'items' | 'pop' | 'media';
 
 type Effect = 'lines' | 'text' | 'rise' | 'fade' | 'rule' | 'items' | 'pop' | 'media' | 'frame';
@@ -50,6 +54,8 @@ const DEPTH = 28;
 const SCRUB = 0.5;
 /** Where a step comes into focus (`data-motion-focus`): a little above the middle. */
 const READING_LINE = '58%';
+/** After the opening curtain starts to lift, when the hero's heading begins to rise. */
+const INTRO_DELAY = 0.45;
 
 type Options = {
     /**
@@ -72,10 +78,11 @@ const HERO_KINDS = new Set<MotionKind>(['hero-out', 'hero-drift', 'hero-fade']);
  * into view. `revert` undoes all of it, leaving the page as rendered.
  */
 export const animatePage = (
-    { gsap, ScrollTrigger, SplitText }: Motion,
+    motion: Motion,
     root: HTMLElement,
     { entrance, scrollTop }: Options,
 ) => {
+    const { gsap, ScrollTrigger, SplitText } = motion;
     const screenBottom = (entrance ? scrollTop : window.scrollY) + window.innerHeight;
     const onFirstScreen = (el: Element) =>
         el.getBoundingClientRect().top + window.scrollY < screenBottom;
@@ -88,6 +95,8 @@ export const animatePage = (
     const later: Unit[][] = [];
     const heroes: { el: HTMLElement; kind: MotionKind }[] = [];
     const drifting: HTMLElement[] = [];
+    const heroText: Partial<Record<'hero-title' | 'hero-lede', HTMLElement>> = {};
+    let stopLift: (() => void) | undefined;
 
     const imagesOf = (el: HTMLElement) => [...el.querySelectorAll('img')];
     /** Splits text into lines, whole again once it's in place (so it rewraps with the screen). */
@@ -301,6 +310,10 @@ export const animatePage = (
                 heroes.push({ el, kind });
                 return;
             }
+            if (kind === 'hero-title' || kind === 'hero-lede') {
+                heroText[kind] = el;
+                return;
+            }
 
             const units: Unit[] =
                 kind === 'stagger'
@@ -330,6 +343,25 @@ export const animatePage = (
         // The first screen of a new page, in the order it reads.
         const entranceTimeline = gsap.timeline({ delay: 0.05 });
         intro.forEach((group, index) => entranceTimeline.add(showGroup(group), index * 0.14));
+
+        // Home's heading: plays in with the page, or as the opening curtain lifts (handed over
+        // from the curtain, which then leaves it alone), or, already in view, stays put.
+        const title = heroText['hero-title'];
+        const lede = heroText['hero-lede'] ?? null;
+        const heading =
+            title && heroTitle(motion, title, lede, title.closest('[data-motion-hero]') ?? title);
+        if (!title || !heading) return;
+        if (entrance) {
+            heading.hide();
+            entranceTimeline.add(heading.reveal(), 0);
+        } else if (introWaiting()) {
+            heading.hide();
+            [title, lede].forEach((el) => el?.setAttribute('data-intro-taken', ''));
+            // In step with the curtain's wipe, as the heading comes out from under it.
+            stopLift = onIntroLift(() => context.add(() => heading.reveal(INTRO_DELAY)));
+        } else {
+            heading.settle();
+        }
     }, root);
 
     return {
@@ -426,6 +458,10 @@ export const animatePage = (
             ScrollTrigger.refresh();
         },
         revert: () => {
+            stopLift?.();
+            root.querySelectorAll('[data-intro-taken]').forEach((el) =>
+                el.removeAttribute('data-intro-taken'),
+            );
             context.revert();
             splits.forEach((made) => made.revert());
         },
