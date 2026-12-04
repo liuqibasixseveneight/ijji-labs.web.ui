@@ -51,8 +51,8 @@ export type Effect =
     /** Doesn't move itself; only its parts play. */
     | 'still';
 
-/** Where a reveal starts: once the element's top is a little way up the screen. */
-const START = 'top 88%';
+/** Where a reveal starts: once the element's top is this far down the screen (88%). */
+const START = 0.88;
 /** Quick off the mark, then a long, soft settle. */
 const SETTLE = 'expo.out';
 /** Gentler, for text and small things. */
@@ -104,6 +104,21 @@ export const animatePage = (
     { entrance, scrollTop }: Options,
 ) => {
     const { gsap, ScrollTrigger, SplitText } = motion;
+
+    /**
+     * The scroll position a reveal starts at: when the element's top (where it rests, not where
+     * it's hidden) reaches START, or just before the very bottom of the page for things too
+     * near the end to ever get that far, like the footer's last row.
+     */
+    const revealAt = ({ trigger }: ScrollTrigger) => {
+        const el = trigger as HTMLElement;
+        const top =
+            el.getBoundingClientRect().top + window.scrollY - Number(gsap.getProperty(el, 'y'));
+        return Math.max(
+            0,
+            Math.min(top - window.innerHeight * START, ScrollTrigger.maxScroll(window) - 1),
+        );
+    };
     const screenBottom = (entrance ? scrollTop : window.scrollY) + window.innerHeight;
     const onFirstScreen = (el: Element) =>
         el.getBoundingClientRect().top + window.scrollY < screenBottom;
@@ -429,7 +444,7 @@ export const animatePage = (
                     ScrollTrigger.batch(
                         group.map((unit) => unit.el),
                         {
-                            start: START,
+                            start: revealAt,
                             once: true,
                             onEnter: (entered) =>
                                 showGroup(group.filter((unit) => entered.includes(unit.el))),

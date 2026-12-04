@@ -35,7 +35,7 @@ export const RootLayout = () => {
     const outletContext: HomeContextProps = { isGradientDark, handlePaletteChange };
 
     return (
-        <div ref={layoutRef} className='flex flex-col min-h-screen relative'>
+        <div ref={layoutRef} className='flex flex-col min-h-screen relative overflow-y-clip'>
             <a
                 href='#main'
                 className='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-brand-primary focus:text-ui-background-primary focus:px-4 focus:py-2 focus:font-bold'
