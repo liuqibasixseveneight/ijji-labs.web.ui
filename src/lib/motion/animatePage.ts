@@ -77,6 +77,12 @@ const READING_LINE = '58%';
 const REMEASURE_DELAY = 150;
 /** After the opening curtain starts to lift, when the hero's heading begins to rise. */
 const INTRO_DELAY = 0.45;
+/**
+ * How long, in ms, hiding what's below the first screen may hold the main thread at a time.
+ * Splitting text measures the page, so done all at once it blocked a phone for over half a
+ * second; in slices like this, taps and scrolling are never kept waiting.
+ */
+const SLICE = 12;
 
 type Options = {
     /**
@@ -142,6 +148,10 @@ export const animatePage = (
     const heroText: Partial<Record<'hero-title' | 'hero-lede', HTMLElement>> = {};
     let stopLift: (() => void) | undefined;
     let stopWatching: (() => void) | undefined;
+    /** Set once everything below the first screen is hidden, ready to be revealed. */
+    let prepared = false;
+    let startWhenPrepared: (() => void) | undefined;
+    let preparing: ReturnType<typeof setTimeout> | undefined;
 
     const imagesOf = (el: HTMLElement) => [...el.querySelectorAll('img')];
     /** Splits text into lines, whole again once it's in place (so it rewraps with the screen). */
@@ -333,8 +343,9 @@ export const animatePage = (
      * sooner than the browser would) would jump once the split is undone. It's put back whole
      * and simply fades up instead, so nothing moves after its reveal.
      */
-    const keepLayout = () => {
+    const keepLayout = (only?: Set<HTMLElement>) => {
         splits.forEach((made, el) => {
+            if (only && !only.has(el)) return;
             const [width, height] = sizes.get(el) ?? sizeOf(el);
             const [nowWidth, nowHeight] = sizeOf(el);
             if (Math.abs(nowWidth - width) < 1 && Math.abs(nowHeight - height) < 1) return;
@@ -429,10 +440,15 @@ export const animatePage = (
             if (below.length) later.push(below);
         });
 
-        const moving = [...intro, ...later].flat();
-        moving.forEach(hideUnit);
+        // The first screen of a new page is hidden at once, before it's painted.
+        intro.flat().forEach(hideUnit);
         keepLayout();
-        drifting.push(...moving.filter((unit) => unit.effect === 'frame').map((unit) => unit.el));
+        drifting.push(
+            ...[...intro, ...later]
+                .flat()
+                .filter((unit) => unit.effect === 'frame')
+                .map((unit) => unit.el),
+        );
 
         // The first screen of a new page, in the order it reads.
         // Reached from the menu: once the closing menu starts to uncover it.
@@ -459,130 +475,174 @@ export const animatePage = (
         }
     }, root);
 
-    return {
-        /** Reveals the rest as it comes into view, and starts the drifts. */
-        start: () => {
-            context.add(() => {
-                later.forEach((group) => {
-                    ScrollTrigger.batch(
-                        group.map((unit) => unit.el),
-                        {
-                            start: revealAt,
-                            once: true,
-                            onEnter: (entered) =>
-                                showGroup(group.filter((unit) => entered.includes(unit.el))),
-                        },
-                    );
-                });
+    /**
+     * What's below the first screen is hidden a slice at a time (see SLICE), out of sight.
+     * Anything someone has already scrolled to, or moved the focus into, meanwhile stays as
+     * it is, counted as revealed.
+     */
+    const queue = later.flat();
+    const prepareSlice = () => {
+        const until = performance.now() + SLICE;
+        const done = new Set<HTMLElement>();
+        context.add(() => {
+            while (queue.length && performance.now() < until) {
+                const unit = queue.shift() as Unit;
+                const { top, bottom } = unit.el.getBoundingClientRect();
+                const inView = bottom > 0 && top < window.innerHeight;
+                if (inView || unit.el.contains(document.activeElement)) {
+                    revealed.add(unit.el);
+                    continue;
+                }
+                hideUnit(unit);
+                [unit, ...unit.parts].forEach(({ el }) => done.add(el));
+            }
+            keepLayout(done);
+        });
+        if (queue.length) {
+            preparing = setTimeout(prepareSlice, 0);
+            return;
+        }
+        prepared = true;
+        startWhenPrepared?.();
+    };
+    prepareSlice();
 
-                // And again each time they come back into view, scrolling down or up; not a
-                // form or a policy (see above).
-                const all = [...intro, ...later, ...resting];
-                const replay = replayOnReturn(
-                    motion,
-                    all
-                        .map((group) => group.filter((unit) => replays(unit.el)))
-                        .filter((group) => group.length),
+    const startNow = () => {
+        context.add(() => {
+            later.forEach((group) => {
+                const waiting = group.filter((unit) => !revealed.has(unit.el));
+                if (!waiting.length) return;
+                ScrollTrigger.batch(
+                    waiting.map((unit) => unit.el),
                     {
-                        ready: (unit) => revealed.has(unit.el),
-                        settle,
-                        inContext: (fn) => context.add(fn),
-                        driftScale: DRIFT_SCALE,
+                        start: revealAt,
+                        once: true,
+                        onEnter: (entered) =>
+                            showGroup(waiting.filter((unit) => entered.includes(unit.el))),
                     },
                 );
+            });
 
-                // Whatever takes the focus is shown at once, revealed or not: a field reached
-                // with the keyboard's Next, a link tabbed to, the section the skip link lands on.
-                const units = all.flat();
-                const onFocus = (event: FocusEvent) => {
-                    const target = event.target;
-                    if (!(target instanceof Node)) return;
-                    units.forEach((unit) => {
-                        if (!unit.el.contains(target)) return;
-                        context.add(() => {
-                            [unit, ...unit.parts].forEach(({ el, effect }) => {
-                                settle(el);
-                                showNow(motion, el, effect, DRIFT_SCALE);
-                            });
+            // And again each time they come back into view, scrolling down or up; not a
+            // form or a policy (see above).
+            const all = [...intro, ...later, ...resting];
+            const replay = replayOnReturn(
+                motion,
+                all
+                    .map((group) => group.filter((unit) => replays(unit.el)))
+                    .filter((group) => group.length),
+                {
+                    ready: (unit) => revealed.has(unit.el),
+                    settle,
+                    inContext: (fn) => context.add(fn),
+                    driftScale: DRIFT_SCALE,
+                },
+            );
+
+            // Whatever takes the focus is shown at once, revealed or not: a field reached
+            // with the keyboard's Next, a link tabbed to, the section the skip link lands on.
+            const units = all.flat();
+            const onFocus = (event: FocusEvent) => {
+                const target = event.target;
+                if (!(target instanceof Node)) return;
+                units.forEach((unit) => {
+                    if (!unit.el.contains(target)) return;
+                    context.add(() => {
+                        [unit, ...unit.parts].forEach(({ el, effect }) => {
+                            settle(el);
+                            showNow(motion, el, effect, DRIFT_SCALE);
                         });
-                        revealed.add(unit.el);
-                        replay.forget(unit.el);
                     });
-                };
-                root.addEventListener('focusin', onFocus);
-
-                // When the page changes height (an answer opens, a message replaces a form, a
-                // picture loads), where everything sits is measured again.
-                let timer: ReturnType<typeof setTimeout> | undefined;
-                const observer = new ResizeObserver(() => {
-                    clearTimeout(timer);
-                    timer = setTimeout(() => ScrollTrigger.refresh(), REMEASURE_DELAY);
+                    revealed.add(unit.el);
+                    replay.forget(unit.el);
                 });
-                observer.observe(root);
-                stopWatching = () => {
-                    root.removeEventListener('focusin', onFocus);
-                    observer.disconnect();
-                    clearTimeout(timer);
-                };
+            };
+            root.addEventListener('focusin', onFocus);
 
-                // Large images drift a little slower than the page as it scrolls past.
-                drifting.forEach((frame) => {
-                    gsap.fromTo(
-                        imagesOf(frame),
-                        { yPercent: -4 },
-                        {
-                            yPercent: 4,
-                            ease: 'none',
-                            scrollTrigger: {
-                                trigger: frame,
-                                start: 'top bottom',
-                                end: 'bottom top',
-                                scrub: SCRUB,
-                            },
+            // When the page changes height (an answer opens, a message replaces a form, a
+            // picture loads), where everything sits is measured again.
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const observer = new ResizeObserver(() => {
+                clearTimeout(timer);
+                timer = setTimeout(() => ScrollTrigger.refresh(), REMEASURE_DELAY);
+            });
+            observer.observe(root);
+            stopWatching = () => {
+                root.removeEventListener('focusin', onFocus);
+                observer.disconnect();
+                clearTimeout(timer);
+            };
+
+            // Large images drift a little slower than the page as it scrolls past.
+            drifting.forEach((frame) => {
+                gsap.fromTo(
+                    imagesOf(frame),
+                    { yPercent: -4 },
+                    {
+                        yPercent: 4,
+                        ease: 'none',
+                        scrollTrigger: {
+                            trigger: frame,
+                            start: 'top bottom',
+                            end: 'bottom top',
+                            scrub: SCRUB,
                         },
-                    );
-                });
+                    },
+                );
+            });
 
-                // A step in a sequence is in focus while it crosses the reading line.
-                root.querySelectorAll<HTMLElement>('[data-motion-focus]').forEach((el) => {
-                    ScrollTrigger.create({
-                        trigger: el,
-                        start: `top ${READING_LINE}`,
-                        end: `bottom ${READING_LINE}`,
-                        toggleClass: { targets: el, className: 'is-focused' },
-                    });
-                });
-
-                heroes.forEach(({ el, kind }) => {
-                    const trigger = el.closest('[data-motion-hero]') ?? el;
-                    const scroll = { trigger, start: 'top top', scrub: true };
-
-                    if (kind === 'hero-out') {
-                        gsap.to(el, {
-                            yPercent: -22,
-                            scale: 0.96,
-                            opacity: 0,
-                            ease: 'none',
-                            scrollTrigger: { ...scroll, end: 'bottom top' },
-                        });
-                    } else if (kind === 'hero-drift') {
-                        gsap.to(el, {
-                            y: () => window.innerHeight * 0.25,
-                            ease: 'none',
-                            scrollTrigger: { ...scroll, end: 'bottom top' },
-                        });
-                    } else {
-                        gsap.to(el, {
-                            opacity: 0,
-                            ease: 'none',
-                            scrollTrigger: { ...scroll, end: '+=240' },
-                        });
-                    }
+            // A step in a sequence is in focus while it crosses the reading line.
+            root.querySelectorAll<HTMLElement>('[data-motion-focus]').forEach((el) => {
+                ScrollTrigger.create({
+                    trigger: el,
+                    start: `top ${READING_LINE}`,
+                    end: `bottom ${READING_LINE}`,
+                    toggleClass: { targets: el, className: 'is-focused' },
                 });
             });
-            ScrollTrigger.refresh();
+
+            heroes.forEach(({ el, kind }) => {
+                const trigger = el.closest('[data-motion-hero]') ?? el;
+                const scroll = { trigger, start: 'top top', scrub: true };
+
+                if (kind === 'hero-out') {
+                    gsap.to(el, {
+                        yPercent: -22,
+                        scale: 0.96,
+                        opacity: 0,
+                        ease: 'none',
+                        scrollTrigger: { ...scroll, end: 'bottom top' },
+                    });
+                } else if (kind === 'hero-drift') {
+                    gsap.to(el, {
+                        y: () => window.innerHeight * 0.25,
+                        ease: 'none',
+                        scrollTrigger: { ...scroll, end: 'bottom top' },
+                    });
+                } else {
+                    gsap.to(el, {
+                        opacity: 0,
+                        ease: 'none',
+                        scrollTrigger: { ...scroll, end: '+=240' },
+                    });
+                }
+            });
+        });
+        ScrollTrigger.refresh();
+    };
+
+    return {
+        /**
+         * Reveals the rest as it comes into view, and starts the drifts: at once, or as soon
+         * as everything below the first screen is ready.
+         */
+        start: () => {
+            if (prepared) startNow();
+            else startWhenPrepared = startNow;
         },
         revert: () => {
+            clearTimeout(preparing);
+            startWhenPrepared = undefined;
             stopLift?.();
             stopWatching?.();
             root.querySelectorAll('[data-intro-taken]').forEach((el) =>

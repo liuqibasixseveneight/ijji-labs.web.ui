@@ -27,6 +27,16 @@
 
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+        <!-- Without JavaScript, Home's opening curtain (in the pre-rendered page) would wait for
+        its own 8 s fallback before fading: the page shows at once instead. -->
+        <noscript
+            ><style>
+                [data-intro] {
+                    display: none;
+                }
+            </style></noscript
+        >
     </head>
 
     <body>

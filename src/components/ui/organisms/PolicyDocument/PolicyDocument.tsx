@@ -12,7 +12,8 @@ const formatDate = (iso: string) =>
         timeZone: 'UTC',
     });
 
-const Block = ({ block }: { block: PolicyBlock }) => {
+/** One block of a section. `heading` (the section's) names a table that scrolls sideways. */
+const Block = ({ block, heading }: { block: PolicyBlock; heading: string }) => {
     switch (block.type) {
         case 'paragraph':
             return (
@@ -44,7 +45,15 @@ const Block = ({ block }: { block: PolicyBlock }) => {
             );
         case 'table':
             return (
-                <div data-motion-part='fade' className='overflow-x-auto -mx-6 px-6 md:mx-0 md:px-0'>
+                // Scrolls sideways on a phone, so it can take the focus and be scrolled with the
+                // arrow keys, and is named for screen readers.
+                <div
+                    data-motion-part='fade'
+                    role='region'
+                    aria-label={`${heading}: table`}
+                    tabIndex={0}
+                    className='overflow-x-auto -mx-6 px-6 md:mx-0 md:px-0'
+                >
                     <table className='w-full min-w-xl text-left text-base border-collapse'>
                         <thead>
                             <tr className='border-b border-neutral-300'>
@@ -177,7 +186,7 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
 
                         <div className='flex flex-col gap-5'>
                             {section.blocks.map((block, index) => (
-                                <Block key={index} block={block} />
+                                <Block key={index} block={block} heading={section.heading} />
                             ))}
                         </div>
 

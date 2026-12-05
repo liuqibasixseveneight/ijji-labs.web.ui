@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 
-import { palettes, defaultPaletteKey, type Palette, type SceneState } from './utils';
+import { palettes, defaultPaletteKey, stillGradient, type Palette, type SceneState } from './utils';
 import type * as SceneModule from './utils/scene';
 import type { FluidGradientProps } from './types.ts';
 import { webglRenderer } from './utils/renderer.ts';
@@ -12,9 +12,6 @@ const resolvePalette = (palette: PaletteKey | Palette | undefined): Palette => {
     if (typeof palette === 'string') return palettes[palette] ?? palettes[defaultPaletteKey];
     return palette;
 };
-
-const buildPlaceholderGradient = (palette: Palette): string =>
-    `radial-gradient(ellipse at 60% 40%, ${palette.color3} 0%, ${palette.color1} 60%, ${palette.color2} 100%)`;
 
 export const FluidGradient = ({
     palette,
@@ -36,7 +33,7 @@ export const FluidGradient = ({
     );
 
     // The still gradient shown until WebGL starts, and instead of it for reduced motion.
-    const placeholderGradient = buildPlaceholderGradient(activePalette);
+    const placeholderGradient = stillGradient(activePalette);
 
     useEffect(() => {
         const canvasElement = canvasRef.current;

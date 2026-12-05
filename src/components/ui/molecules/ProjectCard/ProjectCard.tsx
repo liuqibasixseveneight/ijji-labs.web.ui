@@ -39,7 +39,7 @@ export const ProjectCard = ({
                     />
                 ) : (
                     <div className='w-full h-full flex items-center justify-center'>
-                        <span className='text-neutral-700 text-xs tracking-widest uppercase font-semibold'>
+                        <span className='text-neutral-400 text-xs tracking-widest uppercase font-semibold'>
                             {name}
                         </span>
                     </div>
