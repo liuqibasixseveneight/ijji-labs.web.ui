@@ -3,3 +3,4 @@ export * from './config';
 export * from './hexToRgb';
 export * from './renderer';
 export * from './types';
+export * from './stillGradient';

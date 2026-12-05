@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderApp } from '../../test/renderApp.tsx';
@@ -40,7 +40,9 @@ describe('the menu', () => {
         expect(menuButton()).toHaveAccessibleName('Close menu');
         expect(menuButton()).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getByRole('navigation', { name: 'Main' })).toBeVisible();
-        expect(document.documentElement).toHaveClass('overflow-hidden');
+        // The page behind holds still: a wheel turn there is cancelled.
+        expect(document.documentElement).toHaveAttribute('data-menu-open');
+        expect(fireEvent.wheel(screen.getByRole('main'), { deltaY: 100 })).toBe(false);
     });
 
     it('moves focus to its first link when it opens', async () => {
@@ -61,7 +63,8 @@ describe('the menu', () => {
 
         expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
         expect(menuButton()).toHaveFocus();
-        expect(document.documentElement).not.toHaveClass('overflow-hidden');
+        expect(document.documentElement).not.toHaveAttribute('data-menu-open');
+        expect(fireEvent.wheel(screen.getByRole('main'), { deltaY: 100 })).toBe(true);
     });
 
     it('closes again from the same button', async () => {

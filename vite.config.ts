@@ -45,6 +45,11 @@ export default defineConfig({
                         return 'three';
                     }
 
+                    // Loaded on demand by the site's motion (src/lib/motion), like three.js.
+                    if (id.includes('node_modules/gsap')) {
+                        return 'gsap';
+                    }
+
                     if (id.includes('node_modules/react-dom')) {
                         return 'react-dom';
                     }
@@ -86,6 +91,11 @@ export default defineConfig({
                 // WebGL: three.js can't run in jsdom. Covered by the FluidGradient story instead.
                 'src/components/ui/organisms/FluidGradient/utils/**',
                 'src/components/ui/organisms/FluidGradient/shaders.ts',
+                // GSAP's choreography measures layout as it goes, which jsdom doesn't have (and
+                // motion never loads in tests). Checked in a real browser instead: see CLAUDE.md.
+                'src/lib/motion/animatePage.ts',
+                'src/lib/motion/replay.ts',
+                'src/lib/motion/heroTitle.ts',
             ],
             // Lines are the honest measure here. Tests run the React Compiler's output (what ships),
             // and it adds memo-cache branches and helper functions to every component, which drag

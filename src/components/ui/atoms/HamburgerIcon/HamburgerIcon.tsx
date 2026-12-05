@@ -11,7 +11,11 @@ export const HamburgerIcon = ({
     isWhite,
     controls,
 }: HamburgerIconProps) => {
-    const colour = isOpen || isWhite ? 'bg-white' : 'bg-ui-background-secondary';
+    // White over the menu until it has finished closing (see lib/motion/menuMotion).
+    const colour = clsx(
+        isOpen || isWhite ? 'bg-white' : 'bg-ui-background-secondary',
+        'in-data-menu-open:bg-white',
+    );
 
     return (
         <button

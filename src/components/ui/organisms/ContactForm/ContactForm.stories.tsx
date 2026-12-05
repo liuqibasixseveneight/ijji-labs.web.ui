@@ -30,6 +30,6 @@ export const Invalid: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await userEvent.click(canvas.getByRole('button', { name: 'Send message' }));
-        await expect(await canvas.findByText('Please select a project type')).toBeVisible();
+        await expect(await canvas.findByText('Please choose what it’s about')).toBeVisible();
     },
 };

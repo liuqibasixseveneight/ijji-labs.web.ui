@@ -16,7 +16,11 @@ export const TextSection = ({
         <SectionIntro id={id && `${id}-title`} title={title} tone={tone} size='heading' />
         <div className='flex flex-col gap-8'>
             {paragraphs.map((paragraph, index) => (
-                <p key={index} className={clsx('text-xl', tone === 'dark' && 'text-white/70')}>
+                <p
+                    key={index}
+                    data-motion='text'
+                    className={clsx('text-xl', tone === 'dark' && 'text-white/70')}
+                >
                     {paragraph}
                 </p>
             ))}

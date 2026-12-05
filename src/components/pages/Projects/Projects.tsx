@@ -43,7 +43,7 @@ export const Projects = () => (
             <h2 id='client-work-title' className='sr-only'>
                 Client projects
             </h2>
-            <div className='flex flex-col gap-[5vh]'>
+            <div data-motion='stagger' className='flex flex-col gap-[5vh]'>
                 {projects.map((project, index) => (
                     <ProjectCard key={project.number} flip={index % 2 !== 0} {...project} />
                 ))}

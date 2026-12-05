@@ -14,14 +14,21 @@ export const PolicyLinks = ({ app }: PolicyLinksProps) => {
     ];
 
     return (
-        <ul className='grid grid-cols-1 md:grid-cols-2 gap-px bg-neutral-800 border border-neutral-800'>
+        <ul
+            data-motion='stagger'
+            className='grid grid-cols-1 md:grid-cols-2 gap-px bg-neutral-800 border border-neutral-800'
+        >
             {links.map(({ href, document, label }) => (
-                <li key={href} className='bg-ui-background-primary'>
+                // The card stays put (its gaps are the grid's lines); its words play in.
+                <li key={href} data-motion-unit='still' className='bg-ui-background-primary'>
                     <Link
                         to={href}
                         className='group flex flex-col gap-3 p-6 sm:p-8 h-full hover:bg-white/3 transition-colors'
                     >
-                        <span className='flex items-center justify-between gap-4 text-xl font-semibold text-white group-hover:text-brand-primary transition-colors'>
+                        <span
+                            data-motion-part='fade'
+                            className='flex items-center justify-between gap-4 text-xl font-semibold text-white group-hover:text-brand-primary transition-colors'
+                        >
                             {label}
                             <svg
                                 viewBox='0 0 14 14'
@@ -37,7 +44,10 @@ export const PolicyLinks = ({ app }: PolicyLinksProps) => {
                                 />
                             </svg>
                         </span>
-                        <span className='text-sm sm:text-base text-neutral-400 leading-relaxed'>
+                        <span
+                            data-motion-part='fade'
+                            className='text-sm sm:text-base text-neutral-400 leading-relaxed'
+                        >
                             {document.summary}
                         </span>
                     </Link>

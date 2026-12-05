@@ -17,11 +17,63 @@ export const startSmoothScroll = () => {
     });
 
     const raf = (time: number) => {
+        if (clock) return;
         lenis?.raf(time);
         requestAnimationFrame(raf);
     };
 
     requestAnimationFrame(raf);
+};
+
+let clock = false;
+
+const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp']);
+/** A box that may still scroll while the page is held (the menu, on a short screen). */
+let scrollable: HTMLElement | undefined;
+/** Whether an event belongs to `scrollable`, and it has anything to scroll. */
+const inScrollable = (target: EventTarget | null) =>
+    !!scrollable &&
+    target instanceof Node &&
+    scrollable.contains(target) &&
+    scrollable.scrollHeight > scrollable.clientHeight;
+const stopScroll = (event: Event) => {
+    if (!inScrollable(event.target)) event.preventDefault();
+};
+const stopScrollKeys = (event: Event) => {
+    if (!(event instanceof KeyboardEvent) || !SCROLL_KEYS.has(event.key)) return;
+    if (!inScrollable(document.activeElement)) event.preventDefault();
+};
+
+/**
+ * Holds the page still (Home's intro, the open menu), or lets it scroll again. By catching
+ * the wheel, touch and scrolling keys rather than hiding the overflow: that can take the
+ * scrollbar away and back, changing the page's width and moving whatever is sized to it, and
+ * Lenis would go on scrolling the page anyway. `within` may still scroll itself, if it can.
+ */
+export const holdScroll = (hold: boolean, within?: HTMLElement) => {
+    scrollable = hold ? within : undefined;
+    const method = hold ? 'addEventListener' : 'removeEventListener';
+    window[method]('wheel', stopScroll, { passive: false });
+    window[method]('touchmove', stopScroll, { passive: false });
+    window[method]('keydown', stopScrollKeys);
+    if (hold) lenis?.stop();
+    else lenis?.start();
+};
+
+/**
+ * Calls `listener` as Lenis scrolls the page (never, when smooth scrolling is off), and from
+ * then on lets `tick` drive Lenis instead of its own frame loop: once GSAP has loaded, its
+ * ticker moves the page and everything tied to the scroll in the same frame, so scroll-linked
+ * motion never lags the page by a frame.
+ */
+export const syncSmoothScroll = (
+    listener: () => void,
+    tick: (step: (milliseconds: number) => void) => void,
+) => {
+    if (!lenis) return;
+    lenis.on('scroll', listener);
+    clock = true;
+    tick((milliseconds) => lenis?.raf(milliseconds));
 };
 
 /**

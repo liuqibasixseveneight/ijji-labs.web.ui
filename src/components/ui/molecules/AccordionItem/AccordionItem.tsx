@@ -11,6 +11,7 @@ export const AccordionItem = ({ question, answer, isOpen, onToggle }: AccordionI
                 {question}
             </span>
             <span
+                data-motion-part='pop'
                 className={`shrink-0 w-8 h-8 rounded-full border border-neutral-200 flex items-center justify-center text-neutral-500 transition-transform duration-300 ${
                     isOpen ? 'rotate-45' : ''
                 }`}
@@ -33,12 +34,22 @@ export const AccordionItem = ({ question, answer, isOpen, onToggle }: AccordionI
             </span>
         </button>
 
+        {/* Opens to the answer's own height (a grid row growing from 0 to 1fr), and the
+        answer rises into place a beat behind. */}
         <div
-            className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                isOpen ? 'max-h-96 pb-6' : 'max-h-0'
+            className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
             }`}
         >
-            <div className='text-base text-neutral-600 leading-relaxed max-w-2xl'>{answer}</div>
+            <div className='overflow-hidden'>
+                <div
+                    className={`pb-6 text-base text-neutral-600 leading-relaxed max-w-2xl transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isOpen ? 'translate-y-0 opacity-100 delay-100' : '-translate-y-2 opacity-0'
+                    }`}
+                >
+                    {answer}
+                </div>
+            </div>
         </div>
     </div>
 );

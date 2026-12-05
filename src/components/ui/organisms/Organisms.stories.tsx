@@ -83,7 +83,3 @@ export const ServiceDetailLight: Story = {
 export const ServiceDetailApps: Story = {
     render: () => <ServiceDetailBlock service={servicesData[1]} index={1} />,
 };
-
-export const ServiceDetailOptional: Story = {
-    render: () => <ServiceDetailBlock service={servicesData[3]} index={3} />,
-};

@@ -6,7 +6,7 @@ import { AppCard, MoreLink, Section, SectionIntro } from '../../../../ui';
 export const HomeApps = () => (
     <Section tone='dark' labelledBy='home-apps-title' innerClassName='pb-0'>
         <SectionIntro id='home-apps-title' title={homeCopy.apps.title} lede={homeCopy.apps.lede} />
-        <div className='flex flex-col gap-[5vh]'>
+        <div data-motion='stagger' className='flex flex-col gap-[5vh]'>
             {apps.map((app) => (
                 <AppCard key={app.slug} app={app} />
             ))}

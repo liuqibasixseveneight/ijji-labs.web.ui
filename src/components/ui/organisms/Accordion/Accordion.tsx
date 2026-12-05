@@ -7,7 +7,7 @@ export const Accordion = ({ items }: AccordionProps) => {
     const [openIndex, setOpenIndex] = useState<number | null>(null);
 
     return (
-        <div className='flex flex-col divide-y divide-neutral-200'>
+        <div data-motion='stagger' className='flex flex-col divide-y divide-neutral-200'>
             {items.map((item, index) => (
                 <AccordionItem
                     key={index}
