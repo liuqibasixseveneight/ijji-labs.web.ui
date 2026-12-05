@@ -78,15 +78,16 @@ body {
 }
 
 /*
-  Links inside running text (policies): a slim yellow underline at rest; on hover or keyboard
-  focus the yellow sweeps across behind the text, left to right, and the underline gives way
-  to it. A background rather than a layer, so it follows the text across line breaks. They
-  don't roll: a roll can't wrap.
+  Links inside running text (policies, a section's lede): a slim yellow underline at rest; on
+  hover or keyboard focus the yellow sweeps across behind the text, left to right, and the
+  underline gives way to it. A background rather than a layer, so it follows the text across
+  line breaks. They don't roll: a roll can't wrap.
 
-  Always used with `link-marked`, which sets the resting underline.
+  Always used with `link-marked`, which sets the resting underline. On a dark section add
+  `link-on-dark`: white at rest, turning dark as the yellow fills in behind it.
 */
 @utility link-highlight {
-    color: var(--color-ui-background-primary);
+    color: var(--link-text, var(--color-ui-background-primary));
     text-decoration-line: underline;
     text-decoration-color: var(--link-underline, transparent);
     text-decoration-thickness: 2px;
@@ -102,18 +103,24 @@ body {
     /* The same timing as markerLink (TextLink, MoreLink), so every link moves alike. */
     transition:
         background-size 500ms cubic-bezier(0.22, 1, 0.36, 1),
-        text-decoration-color 300ms ease;
+        text-decoration-color 300ms ease,
+        color 300ms ease;
 
     &:hover,
     &:focus-visible {
         background-size: 100% 100%;
         text-decoration-color: transparent;
+        color: var(--color-ui-background-primary);
     }
 }
 
 @utility link-marked {
     --link-underline: var(--color-brand-primary);
     font-weight: 500;
+}
+
+@utility link-on-dark {
+    --link-text: var(--color-white);
 }
 
 /*

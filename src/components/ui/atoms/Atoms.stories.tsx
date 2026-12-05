@@ -70,19 +70,42 @@ export const FooterLink: Story = {
     ),
 };
 
-/** Inline link, as in the FAQ's "just ask": a yellow marker stroke that rises on hover. */
+/** A link on its own (TextLink): a yellow marker stroke that rises to fill it on hover. */
+export const MarkerLink: Story = {
+    render: () => (
+        <div className='flex flex-col'>
+            <p className='text-lg bg-ui-background-primary p-8'>
+                <TextLink to='/contact'>Get in touch</TextLink>
+            </p>
+            <p className='text-lg bg-white p-8'>
+                <TextLink to='/contact' tone='light'>
+                    Get in touch
+                </TextLink>
+            </p>
+        </div>
+    ),
+};
+
+/**
+ * A link inside running text, as in the FAQ's "just ask": a slim yellow underline that the
+ * yellow sweeps across on hover or focus (`link-highlight link-marked`, plus `link-on-dark`
+ * on a dark section, where the text turns dark as it fills). It doesn't roll, so it wraps.
+ */
 export const InlineLink: Story = {
     render: () => (
         <div className='flex flex-col'>
             <p className='text-lg text-white/60 bg-ui-background-primary p-8'>
                 On a dark section: if yours isn&apos;t here,{' '}
-                <TextLink to='/contact'>just ask</TextLink>.
+                <a href='/contact' className='link-highlight link-marked link-on-dark'>
+                    just ask
+                </a>
+                .
             </p>
             <p className='text-lg text-neutral-600 bg-white p-8'>
                 On a light section: if yours isn&apos;t here,{' '}
-                <TextLink to='/contact' tone='light'>
+                <a href='/contact' className='link-highlight link-marked'>
                     just ask
-                </TextLink>
+                </a>
                 .
             </p>
         </div>
