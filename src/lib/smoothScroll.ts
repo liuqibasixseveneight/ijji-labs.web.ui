@@ -28,17 +28,30 @@ export const startSmoothScroll = () => {
 let clock = false;
 
 const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp']);
-const stopScroll = (event: Event) => event.preventDefault();
+/** A box that may still scroll while the page is held (the menu, on a short screen). */
+let scrollable: HTMLElement | undefined;
+/** Whether an event belongs to `scrollable`, and it has anything to scroll. */
+const inScrollable = (target: EventTarget | null) =>
+    !!scrollable &&
+    target instanceof Node &&
+    scrollable.contains(target) &&
+    scrollable.scrollHeight > scrollable.clientHeight;
+const stopScroll = (event: Event) => {
+    if (!inScrollable(event.target)) event.preventDefault();
+};
 const stopScrollKeys = (event: Event) => {
-    if (event instanceof KeyboardEvent && SCROLL_KEYS.has(event.key)) event.preventDefault();
+    if (!(event instanceof KeyboardEvent) || !SCROLL_KEYS.has(event.key)) return;
+    if (!inScrollable(document.activeElement)) event.preventDefault();
 };
 
 /**
- * Holds the page still (Home's intro), or lets it scroll again. By catching the wheel, touch
- * and scrolling keys rather than hiding the overflow: that can take the scrollbar away and
- * back, changing the page's width and moving whatever is sized to it.
+ * Holds the page still (Home's intro, the open menu), or lets it scroll again. By catching
+ * the wheel, touch and scrolling keys rather than hiding the overflow: that can take the
+ * scrollbar away and back, changing the page's width and moving whatever is sized to it, and
+ * Lenis would go on scrolling the page anyway. `within` may still scroll itself, if it can.
  */
-export const holdScroll = (hold: boolean) => {
+export const holdScroll = (hold: boolean, within?: HTMLElement) => {
+    scrollable = hold ? within : undefined;
     const method = hold ? 'addEventListener' : 'removeEventListener';
     window[method]('wheel', stopScroll, { passive: false });
     window[method]('touchmove', stopScroll, { passive: false });

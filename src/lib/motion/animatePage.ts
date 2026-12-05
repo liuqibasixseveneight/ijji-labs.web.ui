@@ -1,6 +1,7 @@
 import { introWaiting, onIntroLift } from '../intro.ts';
 import { heroTitle } from './heroTitle.ts';
 import type { Motion } from './loadMotion.ts';
+import { menuUncoverDelay } from './menuMotion.ts';
 import { replayOnReturn, showNow } from './replay.ts';
 
 /**
@@ -441,7 +442,8 @@ export const animatePage = (
         drifting.push(...moving.filter((unit) => unit.effect === 'frame').map((unit) => unit.el));
 
         // The first screen of a new page, in the order it reads.
-        const entranceTimeline = gsap.timeline({ delay: 0.05 });
+        // Reached from the menu: once the closing menu starts to uncover it.
+        const entranceTimeline = gsap.timeline({ delay: 0.05 + menuUncoverDelay() });
         intro.forEach((group, index) => entranceTimeline.add(showGroup(group), index * 0.14));
 
         // Home's heading: plays in with the page, or as the opening curtain lifts (handed over

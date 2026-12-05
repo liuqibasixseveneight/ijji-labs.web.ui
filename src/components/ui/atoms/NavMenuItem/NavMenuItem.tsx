@@ -10,24 +10,16 @@ const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
  * One row of the menu: number, label, a short description and an arrow. In the site's
  * style: the label is heavy and rolls on hover or keyboard focus, as the buttons do, with a
  * yellow copy rolling in; a yellow line sweeps along the row's foot; the arrow lifts. The
- * page you're on stays yellow. As the menu opens, the rows slide in one after another.
+ * page you're on stays yellow. As the menu opens, its rule draws in, the label rises from
+ * behind its line and the rest fades up (`data-menu-*`, played by lib/motion/menuMotion).
  */
-export const NavMenuItem = ({
-    link,
-    index,
-    isMenuOpen,
-    onHover,
-    onLeave,
-    setIsOpen,
-}: NavMenuItemProps) => (
-    <li
-        style={{ transitionDelay: isMenuOpen ? `${150 + index * 60}ms` : '0ms' }}
-        className={clsx(
-            'relative border-t border-white/5 transition-[translate,opacity] duration-700',
-            EASE,
-            isMenuOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0',
-        )}
-    >
+export const NavMenuItem = ({ link, onHover, onLeave, setIsOpen }: NavMenuItemProps) => (
+    <li className='relative'>
+        <span
+            aria-hidden='true'
+            data-menu-rule
+            className='absolute left-0 right-0 top-0 h-px bg-white/5 origin-left'
+        />
         <NavLink
             to={link.to}
             end={link.end ?? true}
@@ -45,6 +37,7 @@ export const NavMenuItem = ({
             {({ isActive }) => (
                 <>
                     <span
+                        data-menu-fade
                         className={clsx(
                             'shrink-0 w-6 text-xs font-medium tabular-nums transition-colors duration-300',
                             'group-hover:text-brand-primary group-focus-visible:text-brand-primary',
@@ -55,19 +48,24 @@ export const NavMenuItem = ({
                     </span>
 
                     <span className='flex-1 min-w-0 flex flex-col md:flex-row md:items-center md:gap-6'>
+                        {/* The line the label rises into view from: it clips, with room above
+                        and below for accents and descenders. */}
                         <span
                             className={clsx(
                                 // Sized by whichever is tighter, the height (six rows must fit) or the width.
-                                'font-extrabold leading-[1.05] tracking-tight text-[clamp(1.75rem,min(6.5vh,11vw),4.5rem)]',
+                                'block overflow-hidden py-[0.12em] -my-[0.12em] font-extrabold leading-[1.05] tracking-tight text-[clamp(1.75rem,min(6.5vh,11vw),4.5rem)]',
                                 isActive && 'text-brand-primary',
                             )}
                         >
-                            <RollingText rollInClassName='text-brand-primary'>
-                                {link.label}
-                            </RollingText>
+                            <span data-menu-label className='block'>
+                                <RollingText rollInClassName='text-brand-primary'>
+                                    {link.label}
+                                </RollingText>
+                            </span>
                         </span>
 
                         <span
+                            data-menu-fade
                             className={clsx(
                                 // Under the label on phones, so hidden when the screen is short; beside it from md.
                                 'mt-1 md:mt-0 md:ml-auto text-xs uppercase tracking-widest transition-colors duration-300 max-md:[@media(max-height:740px)]:hidden',
@@ -80,6 +78,7 @@ export const NavMenuItem = ({
                     </span>
 
                     <svg
+                        data-menu-fade
                         viewBox='0 0 14 14'
                         fill='none'
                         aria-hidden='true'
