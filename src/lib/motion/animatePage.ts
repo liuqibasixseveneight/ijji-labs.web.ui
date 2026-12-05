@@ -24,9 +24,9 @@ import { replayOnReturn, showNow } from './replay.ts';
  * Forms, and anything inside `data-motion-once` (a policy, read and re-read), are revealed once
  * and never hidden again: what someone typed, or is reading, stays put as they scroll back.
  *
- * Tied to the scroll: `data-motion-depth` (a big heading drifts a little slower than the page)
- * and `data-motion-focus` (the element gets `is-focused` while it crosses the reading line, for
- * CSS to style: a step in a sequence lighting up as it's read).
+ * Tied to the scroll: `data-motion-focus` (the element gets `is-focused` while it crosses the
+ * reading line, for CSS to style: a step in a sequence lighting up as it's read). Headings
+ * never move with the scroll: once revealed, they sit still with the page.
  */
 export type MotionKind =
     | 'lines'
@@ -69,8 +69,6 @@ const DRIFT_SCALE = 1.1;
 /** A form field draws open from the left, its rounded box wiping in. */
 export const FIELD_SHUT = 'inset(0% 100% 0% 0% round 0.75rem)';
 export const FIELD_OPEN = 'inset(0% 0% 0% 0% round 0.75rem)';
-/** How far a big heading drifts either side of its place as it passes (`data-motion-depth`). */
-const DEPTH = 28;
 /** Scroll-linked motion trails the scroll by this many seconds, so it glides rather than ticks. */
 const SCRUB = 0.5;
 /** Where a step comes into focus (`data-motion-focus`): a little above the middle. */
@@ -369,17 +367,12 @@ export const animatePage = (
     };
 
     /**
-     * Stops a reveal where it is and puts split text back whole, without touching the drifts
-     * tied to the scroll (a big heading's `y`, a large image's `yPercent`).
+     * Stops a reveal where it is and puts split text back whole, without touching a large
+     * image's drift tied to the scroll (its `yPercent`).
      */
     const settle = (el: HTMLElement) => {
         const made = splits.get(el);
-        gsap.killTweensOf(
-            el,
-            el.hasAttribute('data-motion-depth')
-                ? 'yPercent,opacity,clipPath,scale,scaleX'
-                : 'y,yPercent,opacity,clipPath,scale,scaleX',
-        );
+        gsap.killTweensOf(el, 'y,yPercent,opacity,clipPath,scale,scaleX');
         gsap.killTweensOf([...el.children, ...(made?.lines ?? [])]);
         gsap.killTweensOf(imagesOf(el), 'clipPath,scale');
         made?.revert();
@@ -542,26 +535,6 @@ export const animatePage = (
                             ease: 'none',
                             scrollTrigger: {
                                 trigger: frame,
-                                start: 'top bottom',
-                                end: 'bottom top',
-                                scrub: SCRUB,
-                            },
-                        },
-                    );
-                });
-
-                // Big headings drift a touch slower than the page, for depth. Only those below
-                // the first screen: their starting offset is set out of sight, so none jumps.
-                root.querySelectorAll<HTMLElement>('[data-motion-depth]').forEach((el) => {
-                    if (onFirstScreen(el)) return;
-                    gsap.fromTo(
-                        el,
-                        { y: DEPTH },
-                        {
-                            y: -DEPTH,
-                            ease: 'none',
-                            scrollTrigger: {
-                                trigger: el,
                                 start: 'top bottom',
                                 end: 'bottom top',
                                 scrub: SCRUB,

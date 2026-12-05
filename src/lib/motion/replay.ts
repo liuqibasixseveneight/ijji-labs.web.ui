@@ -46,9 +46,7 @@ export const showNow = ({ gsap }: Motion, el: HTMLElement, effect: Effect, drift
         case 'still':
             break;
         default:
-            // A big heading keeps its drift (`y`); everything else of a reveal goes.
-            gsap.set(el, { yPercent: 0, opacity: 1, scale: 1, scaleX: 1, clipPath: 'none' });
-            if (!el.hasAttribute('data-motion-depth')) gsap.set(el, { y: 0 });
+            gsap.set(el, { y: 0, yPercent: 0, opacity: 1, scale: 1, scaleX: 1, clipPath: 'none' });
             gsap.set(el, { clearProps: 'opacity,clipPath' });
     }
 };

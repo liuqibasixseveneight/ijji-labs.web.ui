@@ -33,7 +33,6 @@ export const SectionIntro = ({
             <Heading
                 id={id}
                 data-motion='lines'
-                data-motion-depth={size === 'display' ? '' : undefined}
                 className={clsx(
                     TITLE_SIZES[size],
                     align === 'center' && 'w-full',
