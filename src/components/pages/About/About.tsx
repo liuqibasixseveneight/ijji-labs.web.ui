@@ -52,7 +52,7 @@ export const About = () => (
             tone='dark'
         />
         <Section tone='dark' width='media' spacing='sm'>
-            <ArtisticFrame className='w-full'>
+            <ArtisticFrame className='w-full' motion='frame'>
                 <ResponsiveImage
                     image={aboutImageTwo}
                     alt='Two designers collaborating with laptops'
@@ -89,7 +89,10 @@ export const About = () => (
                 size='heading'
                 title='What we stand for'
             />
-            <ul className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'>
+            <ul
+                data-motion='stagger'
+                className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'
+            >
                 {valueCards.map((card) => (
                     <li key={card.number}>
                         <InfoCard {...card} />

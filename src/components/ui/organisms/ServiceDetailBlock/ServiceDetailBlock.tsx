@@ -37,6 +37,7 @@ export const ServiceDetailBlock = ({ service, index }: ServiceDetailBlockProps) 
     return (
         <Section tone={tone} spacing='md' id={service.id} labelledBy={`${service.id}-title`}>
             <span
+                data-motion='fade'
                 className={clsx(
                     'text-sm font-bold tracking-widest uppercase mb-6 block',
                     colours.number,
@@ -49,6 +50,7 @@ export const ServiceDetailBlock = ({ service, index }: ServiceDetailBlockProps) 
                 <div className='flex-1'>
                     <h2
                         id={`${service.id}-title`}
+                        data-motion='lines'
                         className={clsx(
                             'text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-none mb-4',
                             colours.title,
@@ -68,7 +70,7 @@ export const ServiceDetailBlock = ({ service, index }: ServiceDetailBlockProps) 
                         )}
                     </h2>
 
-                    <p className={clsx('text-xl font-medium', colours.tagline)}>
+                    <p data-motion='text' className={clsx('text-xl font-medium', colours.tagline)}>
                         {service.tagline}
                     </p>
                 </div>
@@ -76,23 +78,33 @@ export const ServiceDetailBlock = ({ service, index }: ServiceDetailBlockProps) 
 
             <div className='grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20'>
                 <div className='flex flex-col gap-6'>
-                    <p className={clsx('text-lg leading-relaxed', colours.description)}>
+                    <p
+                        data-motion='text'
+                        className={clsx('text-lg leading-relaxed', colours.description)}
+                    >
                         {service.description}
                     </p>
 
                     {service.body.map((para) => (
-                        <p key={para} className={clsx('text-lg leading-relaxed', colours.body)}>
+                        <p
+                            key={para}
+                            data-motion='text'
+                            className={clsx('text-lg leading-relaxed', colours.body)}
+                        >
                             {para}
                         </p>
                     ))}
                 </div>
 
                 <div>
-                    <p className={clsx('text-xs tracking-widest uppercase mb-5', colours.label)}>
+                    <p
+                        data-motion='fade'
+                        className={clsx('text-xs tracking-widest uppercase mb-5', colours.label)}
+                    >
                         {service.optional ? 'Available in package' : "What's included"}
                     </p>
 
-                    <ul className='flex flex-col gap-3'>
+                    <ul data-motion='items' className='flex flex-col gap-3'>
                         {service.included.map((item) => (
                             <li key={item} className='flex items-start gap-3'>
                                 <span

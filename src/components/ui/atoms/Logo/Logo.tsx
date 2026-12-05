@@ -40,6 +40,8 @@ export const Logo = ({ isMenuOpen, isWhite, onNavigate }: LogoProps) => {
             className={clsx(
                 'whitespace-nowrap text-3xl md:text-4xl font-extrabold font-newsreader transition-all duration-300 ease-in-out',
                 isMenuOpen || isWhite ? 'text-white' : 'text-ui-background-secondary',
+                // White over the menu until it has finished closing (see lib/motion/menuMotion).
+                'in-data-menu-open:text-white',
             )}
         >
             ijji labs

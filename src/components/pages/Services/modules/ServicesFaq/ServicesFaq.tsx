@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
+
 import { faqs } from '../../../../../content';
 import { paths } from '../../../../../router/paths.ts';
-import { Accordion, ArtisticFrame, Section, SectionIntro, TextLink } from '../../../../ui';
+import { Accordion, ArtisticFrame, Section, SectionIntro } from '../../../../ui';
 
 export const ServicesFaq = () => (
     <Section id='faq' tone='dark' labelledBy='faq-title'>
@@ -10,7 +12,11 @@ export const ServicesFaq = () => (
             lede={
                 <>
                     Straightforward answers to the questions we hear most often. If yours isn&apos;t
-                    here, <TextLink to={paths.contact}>just ask</TextLink>.
+                    here,{' '}
+                    <Link to={paths.contact} className='link-highlight link-marked link-on-dark'>
+                        just ask
+                    </Link>
+                    .
                 </>
             }
         />

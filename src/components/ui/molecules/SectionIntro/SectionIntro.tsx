@@ -22,11 +22,20 @@ export const SectionIntro = ({
     const Heading = `h${level}` as const;
 
     return (
-        <div className={clsx('flex flex-col', align === 'center' && 'items-center text-center')}>
+        // Centred, it still fills the row: a block sized to its text would narrow while the text
+        // is split into lines for its reveal, and widen again after.
+        <div
+            className={clsx(
+                'flex flex-col',
+                align === 'center' && 'w-full items-center text-center',
+            )}
+        >
             <Heading
                 id={id}
+                data-motion='lines'
                 className={clsx(
                     TITLE_SIZES[size],
+                    align === 'center' && 'w-full',
                     tone === 'dark' ? 'text-white' : 'text-ui-background-primary',
                 )}
             >
@@ -35,8 +44,9 @@ export const SectionIntro = ({
 
             {lede && (
                 <p
+                    data-motion='text'
                     className={clsx(
-                        'text-lg sm:text-xl max-w-2xl leading-relaxed mb-16',
+                        'w-full text-lg sm:text-xl max-w-2xl leading-relaxed mb-16',
                         tone === 'dark' ? 'text-neutral-400' : 'text-neutral-600',
                     )}
                 >

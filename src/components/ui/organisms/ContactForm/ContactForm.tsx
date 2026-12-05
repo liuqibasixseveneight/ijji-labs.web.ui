@@ -58,7 +58,13 @@ export const ContactForm = () => {
     }
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className='relative flex flex-col gap-6'>
+        // Plays in row by row: each label lifts in and its field draws open (see lib/motion).
+        <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            data-motion='stagger'
+            className='relative flex flex-col gap-6'
+        >
             <Honeypot {...register('website')} />
 
             <FormRow>

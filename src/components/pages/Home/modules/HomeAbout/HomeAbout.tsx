@@ -16,7 +16,7 @@ export const HomeAbout = () => (
         line length. */}
         <Section tone='dark' labelledBy='home-about-title'>
             <SectionIntro id='home-about-title' title='About us' />
-            <ArtisticFrame className='w-full mb-16'>
+            <ArtisticFrame className='w-full mb-16' motion='frame'>
                 <ResponsiveImage
                     image={aboutImageOne}
                     alt='Shared computer office working space'
@@ -27,7 +27,7 @@ export const HomeAbout = () => (
                 <SectionIntro size='heading' level={3} title={homeCopy.about.title} />
                 <div className='flex flex-col gap-8'>
                     {homeCopy.about.paragraphs.map((paragraph) => (
-                        <p key={paragraph} className='text-xl text-white/70'>
+                        <p key={paragraph} data-motion='text' className='text-xl text-white/70'>
                             {paragraph}
                         </p>
                     ))}
@@ -45,7 +45,10 @@ export const HomeAbout = () => (
                 title={homeCopy.values.title}
                 lede={homeCopy.values.lede}
             />
-            <ul className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'>
+            <ul
+                data-motion='stagger'
+                className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'
+            >
                 {valueCards.map((card) => (
                     <li key={card.number}>
                         <InfoCard {...card} />

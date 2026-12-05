@@ -2,7 +2,7 @@ import { useOutletContext } from 'react-router-dom';
 
 import { pageMeta } from '../../../content';
 import { webPage } from '../../../content/structuredData.ts';
-import { PageMeta, StructuredData } from '../../ui';
+import { IntroCurtain, PageMeta, StructuredData } from '../../ui';
 import { HomeAbout, HomeApps, HomeContact, HomeHero, HomeServices, HomeWork } from './modules';
 import type { HomeContextProps } from './types.ts';
 
@@ -15,6 +15,7 @@ export const Home = () => {
             <StructuredData
                 data={webPage(pageMeta.home.path, 'ijji labs', pageMeta.home.description)}
             />
+            <IntroCurtain />
             <HomeHero isGradientDark={isGradientDark} handlePaletteChange={handlePaletteChange} />
             <HomeAbout />
             <HomeServices />

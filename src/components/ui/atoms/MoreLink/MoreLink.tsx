@@ -44,6 +44,7 @@ export const MoreLink = ({ to, children, tone = 'dark', className }: MoreLinkPro
     return (
         <Link
             to={to}
+            data-motion='rise'
             className={clsx(
                 // A slim stroke (8% of the link's height, about 2.5px), exactly as wide as the
                 // text and arrow: no side padding, as there's no fill that would need it.

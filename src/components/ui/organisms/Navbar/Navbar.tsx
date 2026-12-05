@@ -74,7 +74,10 @@ export const Navbar = ({ isGradientDark }: NavbarProps) => {
                         onNavigate={() => setIsOpen(false)}
                     />
 
-                    <div className='flex items-center justify-center gap-4 md:gap-10'>
+                    <div
+                        data-intro-fade
+                        className='flex items-center justify-center gap-4 md:gap-10'
+                    >
                         <Button
                             type='internal-link'
                             to={paths.contact}

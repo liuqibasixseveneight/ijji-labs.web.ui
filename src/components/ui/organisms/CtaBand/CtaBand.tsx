@@ -6,6 +6,8 @@ import type { CtaBandProps } from './types.ts';
 export const CtaBand = ({ title, lede, action, tone = 'dark' }: CtaBandProps) => (
     <Section tone={tone} innerClassName='items-center'>
         <SectionIntro title={title} lede={lede} tone={tone} align='center' />
-        <Button type='internal-link' to={action.to} label={action.label} className='self-center' />
+        <div data-motion='rise' className='self-center'>
+            <Button type='internal-link' to={action.to} label={action.label} />
+        </div>
     </Section>
 );

@@ -37,7 +37,7 @@ export const Apps = () => (
             <h2 id='our-apps-title' className='sr-only'>
                 Our apps
             </h2>
-            <div className='flex flex-col gap-[8vh]'>
+            <div data-motion='stagger' className='flex flex-col gap-[8vh]'>
                 {apps.map((app) => (
                     <AppCard key={app.slug} app={app} />
                 ))}
