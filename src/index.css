@@ -221,4 +221,15 @@ body {
         background: white !important;
         color: black !important;
     }
+
+    /* Everything prints, revealed or not (a unit, its parts, a list's items, its pictures). */
+    [data-motion],
+    [data-motion] > *,
+    [data-motion-part],
+    [data-motion-part] > *,
+    [data-motion] img {
+        opacity: 1 !important;
+        transform: none !important;
+        clip-path: none !important;
+    }
 }

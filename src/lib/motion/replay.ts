@@ -5,12 +5,17 @@ import type { Motion } from './loadMotion.ts';
 type Direction = 1 | -1;
 
 /** How far each effect travels as it comes back (pixels, or a share of the height for lines). */
-const TRAVEL = { rise: 40, lines: 35, text: 18, fade: 14, items: 12, frame: 60 } as const;
+const TRAVEL = { rise: 32, lines: 30, text: 16, fade: 12, items: 10, frame: 48 } as const;
 const SETTLE = 'expo.out';
 const EASE = 'power3.out';
 /** Between units coming back together, and between a unit's parts. */
-const GAP = 0.08;
-const PART_GAP = 0.06;
+const GAP = 0.06;
+const PART_GAP = 0.04;
+/**
+ * How far beyond the screen (a share of its height) things are hidden, and start coming back:
+ * a replay is already under way as its element scrolls in, so nothing ever arrives blank.
+ */
+const MARGIN = 0.2;
 
 type Options = {
     /** Whether a unit has had its first reveal (only then is it played again). */
@@ -23,22 +28,57 @@ type Options = {
     driftScale: number;
 };
 
+const imagesOf = (el: HTMLElement) => [...el.querySelectorAll('img')];
+
+/** Puts an element where it rests, straight away (it has the focus, or must be seen now). */
+export const showNow = ({ gsap }: Motion, el: HTMLElement, effect: Effect, driftScale: number) => {
+    switch (effect) {
+        case 'items':
+            gsap.set(el.children, { clearProps: 'transform,opacity' });
+            break;
+        case 'media':
+            gsap.set(imagesOf(el), { clearProps: 'clipPath,transform' });
+            break;
+        case 'frame':
+            gsap.set(el, { clearProps: 'transform' });
+            gsap.set(imagesOf(el), { clipPath: 'inset(0% 0% 0% 0%)', scale: driftScale });
+            break;
+        case 'still':
+            break;
+        default:
+            // A big heading keeps its drift (`y`); everything else of a reveal goes.
+            gsap.set(el, { yPercent: 0, opacity: 1, scale: 1, scaleX: 1, clipPath: 'none' });
+            if (!el.hasAttribute('data-motion-depth')) gsap.set(el, { y: 0 });
+            gsap.set(el, { clearProps: 'opacity,clipPath' });
+    }
+};
+
 /**
- * Every reveal plays again when its element comes back into view: once something has gone
- * fully off the screen it's quietly hidden, and as it returns it comes in from the side it's
- * returning from (from above when scrolling back up), a little quicker than the first time.
- * Text that was split for its first reveal comes back whole, wiped and lifted as one.
+ * Every reveal plays again when its element comes back into view: once something is well off
+ * the screen it's quietly hidden, and it starts coming back just before it returns, from the
+ * side it's returning from (from above when scrolling back up), a little quicker than the first
+ * time. Text that was split for its first reveal comes back whole, wiped and lifted as one.
+ * Returns `forget`, for an element shown at once some other way (it took the focus).
  */
 export const replayOnReturn = (
-    { gsap, ScrollTrigger }: Motion,
+    motion: Motion,
     groups: Unit[][],
     { ready, settle, inContext, driftScale }: Options,
 ) => {
+    const { gsap, ScrollTrigger } = motion;
     const stowed = new Map<HTMLElement, Direction>();
-    const imagesOf = (el: HTMLElement) => [...el.querySelectorAll('img')];
     /** A wipe that opens from the edge it's coming in from. */
     const shut = (direction: Direction) =>
         direction === 1 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)';
+    /**
+     * Whether an element is truly out of sight. ScrollTrigger's positions can lag behind the
+     * page (an answer opening above, a message replacing a form), so this is checked on the
+     * spot: nothing on the screen is ever hidden.
+     */
+    const outOfSight = (el: HTMLElement) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return bottom < 0 || top > window.innerHeight;
+    };
 
     const stowOne = (el: HTMLElement, effect: Effect, direction: Direction) => {
         settle(el);
@@ -87,7 +127,7 @@ export const replayOnReturn = (
             case 'fade':
                 timeline.to(
                     el,
-                    { y: 0, opacity: 1, duration: effect === 'rise' ? 1 : 0.85, ease: EASE },
+                    { y: 0, opacity: 1, duration: effect === 'rise' ? 0.9 : 0.75, ease: EASE },
                     at,
                 );
                 break;
@@ -98,7 +138,7 @@ export const replayOnReturn = (
                         yPercent: 0,
                         opacity: 1,
                         clipPath: 'inset(0% 0% 0% 0%)',
-                        duration: 1.1,
+                        duration: 1,
                         ease: SETTLE,
                         clearProps: 'clipPath',
                     },
@@ -106,17 +146,17 @@ export const replayOnReturn = (
                 );
                 break;
             case 'rule':
-                timeline.to(el, { scaleX: 1, duration: 1.2, ease: SETTLE }, at);
+                timeline.to(el, { scaleX: 1, duration: 1.1, ease: SETTLE }, at);
                 break;
             case 'items':
                 timeline.to(
                     el.children,
-                    { y: 0, opacity: 1, duration: 0.7, ease: EASE, stagger: 0.045 },
+                    { y: 0, opacity: 1, duration: 0.6, ease: EASE, stagger: 0.035 },
                     at,
                 );
                 break;
             case 'pop':
-                timeline.to(el, { scale: 1, opacity: 1, duration: 1, ease: SETTLE }, at);
+                timeline.to(el, { scale: 1, opacity: 1, duration: 0.9, ease: SETTLE }, at);
                 break;
             case 'media':
                 timeline.to(
@@ -124,7 +164,7 @@ export const replayOnReturn = (
                     {
                         clipPath: 'inset(0% 0% 0% 0%)',
                         scale: 1,
-                        duration: 1.4,
+                        duration: 1.2,
                         ease: SETTLE,
                         clearProps: 'clipPath',
                     },
@@ -137,7 +177,7 @@ export const replayOnReturn = (
                     {
                         clipPath: FIELD_OPEN,
                         opacity: 1,
-                        duration: 0.9,
+                        duration: 0.8,
                         ease: SETTLE,
                         clearProps: 'clipPath',
                     },
@@ -145,12 +185,12 @@ export const replayOnReturn = (
                 );
                 break;
             case 'frame':
-                timeline.to(el, { y: 0, duration: 1.2, ease: SETTLE }, at).to(
+                timeline.to(el, { y: 0, duration: 1.1, ease: SETTLE }, at).to(
                     imagesOf(el),
                     {
                         clipPath: 'inset(0% 0% 0% 0%)',
                         scale: driftScale,
-                        duration: 1.5,
+                        duration: 1.3,
                         ease: SETTLE,
                         clearProps: 'clipPath',
                     },
@@ -160,6 +200,8 @@ export const replayOnReturn = (
         }
     };
 
+    const margin = () => Math.round(window.innerHeight * MARGIN);
+
     groups.forEach((group) => {
         const units = new Map(group.map((unit) => [unit.el, unit]));
         const unitsOf = (elements: Element[]) =>
@@ -168,7 +210,9 @@ export const replayOnReturn = (
         const stow = (direction: Direction) => (elements: Element[]) =>
             inContext(() =>
                 unitsOf(elements).forEach((unit) => {
-                    if (!ready(unit) || stowed.has(unit.el)) return;
+                    if (!ready(unit) || stowed.has(unit.el) || !outOfSight(unit.el)) return;
+                    // Never while it holds the focus (a field scrolled away from mid-typing).
+                    if (unit.el.contains(document.activeElement)) return;
                     stowOne(unit.el, unit.effect, direction);
                     unit.parts.forEach((part) => stowOne(part.el, part.effect, direction));
                     stowed.set(unit.el, direction);
@@ -185,19 +229,24 @@ export const replayOnReturn = (
                     const at = index * GAP;
                     playOne(unit.el, unit.effect, timeline, at);
                     unit.parts.forEach((part, partIndex) =>
-                        playOne(part.el, part.effect, timeline, at + 0.12 + partIndex * PART_GAP),
+                        playOne(part.el, part.effect, timeline, at + 0.08 + partIndex * PART_GAP),
                     );
                 });
             });
 
         ScrollTrigger.batch([...units.keys()], {
-            // Hidden only once wholly off the screen, so nothing visible ever vanishes.
-            start: 'top bottom',
-            end: 'bottom top',
+            // Hidden once a little way off the screen; back as it nears it again.
+            start: () => `top bottom+=${margin()}`,
+            end: () => `bottom top-=${margin()}`,
             onLeave: stow(-1),
             onLeaveBack: stow(1),
             onEnter: bringBack,
             onEnterBack: bringBack,
         });
     });
+
+    return {
+        /** Takes an element out of the stowed list once it has been shown some other way. */
+        forget: (el: HTMLElement) => stowed.delete(el),
+    };
 };

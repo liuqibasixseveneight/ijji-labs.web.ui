@@ -154,9 +154,11 @@ export const PolicyDocument = ({ document, breadcrumb, after, children }: Policy
             )}
 
             {/* Each section rises as it comes into view: its heading line by line, then its
-            paragraphs, lists and tables one after another. */}
+            paragraphs, lists and tables one after another. Once only: scrolling back to re-read
+            a section finds it where it was. */}
             <div
                 data-motion='stagger'
+                data-motion-once
                 className='flex flex-col gap-14 text-lg leading-relaxed text-neutral-700'
             >
                 {document.sections.map((section) => (

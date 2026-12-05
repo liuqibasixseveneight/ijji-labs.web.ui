@@ -1,7 +1,7 @@
 import { introWaiting, onIntroLift } from '../intro.ts';
 import { heroTitle } from './heroTitle.ts';
 import type { Motion } from './loadMotion.ts';
-import { replayOnReturn } from './replay.ts';
+import { replayOnReturn, showNow } from './replay.ts';
 
 /**
  * What an element marked `data-motion` does as it comes into view:
@@ -19,6 +19,9 @@ import { replayOnReturn } from './replay.ts';
  * Parts (`data-motion-part`, inside a `stagger` child) are `lines`, `text`, `fade`, `rule`
  * (a line drawn from the left), `items` (its children one by one), `pop` (grows into place)
  * `media` (its pictures wipe open) and `field` (a form field draws open from the left).
+ *
+ * Forms, and anything inside `data-motion-once` (a policy, read and re-read), are revealed once
+ * and never hidden again: what someone typed, or is reading, stays put as they scroll back.
  *
  * Tied to the scroll: `data-motion-depth` (a big heading drifts a little slower than the page)
  * and `data-motion-focus` (the element gets `is-focused` while it crosses the reading line, for
@@ -71,6 +74,8 @@ const DEPTH = 28;
 const SCRUB = 0.5;
 /** Where a step comes into focus (`data-motion-focus`): a little above the middle. */
 const READING_LINE = '58%';
+/** How long the page's height must hold still before scroll positions are measured again. */
+const REMEASURE_DELAY = 150;
 /** After the opening curtain starts to lift, when the hero's heading begins to rise. */
 const INTRO_DELAY = 0.45;
 
@@ -137,6 +142,7 @@ export const animatePage = (
     const drifting: HTMLElement[] = [];
     const heroText: Partial<Record<'hero-title' | 'hero-lede', HTMLElement>> = {};
     let stopLift: (() => void) | undefined;
+    let stopWatching: (() => void) | undefined;
 
     const imagesOf = (el: HTMLElement) => [...el.querySelectorAll('img')];
     /** Splits text into lines, whole again once it's in place (so it rewraps with the screen). */
@@ -361,6 +367,28 @@ export const animatePage = (
         return timeline;
     };
 
+    /**
+     * Stops a reveal where it is and puts split text back whole, without touching the drifts
+     * tied to the scroll (a big heading's `y`, a large image's `yPercent`).
+     */
+    const settle = (el: HTMLElement) => {
+        const made = splits.get(el);
+        gsap.killTweensOf(
+            el,
+            el.hasAttribute('data-motion-depth')
+                ? 'yPercent,opacity,clipPath,scale,scaleX'
+                : 'y,yPercent,opacity,clipPath,scale,scaleX',
+        );
+        gsap.killTweensOf([...el.children, ...(made?.lines ?? [])]);
+        gsap.killTweensOf(imagesOf(el), 'clipPath,scale');
+        made?.revert();
+        splits.delete(el);
+    };
+
+    /** Whether a unit plays again on its return: not in a form, nor in `data-motion-once`. */
+    const replays = (el: HTMLElement) =>
+        !el.closest('form, [data-motion-once]') && !el.querySelector('form');
+
     const context = gsap.context(() => {
         root.querySelectorAll<HTMLElement>('[data-motion]').forEach((el) => {
             const kind = el.dataset.motion as MotionKind;
@@ -452,23 +480,55 @@ export const animatePage = (
                     );
                 });
 
-                // And again each time they come back into view, scrolling down or up.
-                replayOnReturn(motion, [...intro, ...later, ...resting], {
-                    ready: (unit) => revealed.has(unit.el),
-                    settle: (el) => {
-                        const made = splits.get(el);
-                        gsap.killTweensOf([
-                            el,
-                            ...el.children,
-                            ...imagesOf(el),
-                            ...(made?.lines ?? []),
-                        ]);
-                        made?.revert();
-                        splits.delete(el);
+                // And again each time they come back into view, scrolling down or up; not a
+                // form or a policy (see above).
+                const all = [...intro, ...later, ...resting];
+                const replay = replayOnReturn(
+                    motion,
+                    all
+                        .map((group) => group.filter((unit) => replays(unit.el)))
+                        .filter((group) => group.length),
+                    {
+                        ready: (unit) => revealed.has(unit.el),
+                        settle,
+                        inContext: (fn) => context.add(fn),
+                        driftScale: DRIFT_SCALE,
                     },
-                    inContext: (fn) => context.add(fn),
-                    driftScale: DRIFT_SCALE,
+                );
+
+                // Whatever takes the focus is shown at once, revealed or not: a field reached
+                // with the keyboard's Next, a link tabbed to, the section the skip link lands on.
+                const units = all.flat();
+                const onFocus = (event: FocusEvent) => {
+                    const target = event.target;
+                    if (!(target instanceof Node)) return;
+                    units.forEach((unit) => {
+                        if (!unit.el.contains(target)) return;
+                        context.add(() => {
+                            [unit, ...unit.parts].forEach(({ el, effect }) => {
+                                settle(el);
+                                showNow(motion, el, effect, DRIFT_SCALE);
+                            });
+                        });
+                        revealed.add(unit.el);
+                        replay.forget(unit.el);
+                    });
+                };
+                root.addEventListener('focusin', onFocus);
+
+                // When the page changes height (an answer opens, a message replaces a form, a
+                // picture loads), where everything sits is measured again.
+                let timer: ReturnType<typeof setTimeout> | undefined;
+                const observer = new ResizeObserver(() => {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => ScrollTrigger.refresh(), REMEASURE_DELAY);
                 });
+                observer.observe(root);
+                stopWatching = () => {
+                    root.removeEventListener('focusin', onFocus);
+                    observer.disconnect();
+                    clearTimeout(timer);
+                };
 
                 // Large images drift a little slower than the page as it scrolls past.
                 drifting.forEach((frame) => {
@@ -549,6 +609,7 @@ export const animatePage = (
         },
         revert: () => {
             stopLift?.();
+            stopWatching?.();
             root.querySelectorAll('[data-intro-taken]').forEach((el) =>
                 el.removeAttribute('data-intro-taken'),
             );
